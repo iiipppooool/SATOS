@@ -11,16 +11,51 @@
  * advertises more distinct tests than it can actually build.
  */
 
-/** Operational questions in one full test: 2 x 27 R&W, 2 x 22 Maths. */
+/** Questions in one full test: 2 × 27 R&W, 2 × 22 Math. */
 export const FULL_TEST_QUESTIONS = { reading_writing: 54, math: 44 } as const;
 
-/** Ceiling, so a huge bank does not produce an unbrowsable list. */
-export const MAX_FORMS = 60;
+/**
+ * Questions per full test in each domain, from the blueprint weights
+ * (R&W 26/28/20/26%, Math 35/35/15/15%), rounded to whole questions.
+ */
+export const PER_TEST: Record<string, number> = {
+  "information-and-ideas": 14,
+  "craft-and-structure": 15,
+  "expression-of-ideas": 11,
+  "standard-english-conventions": 14,
+  algebra: 15,
+  "advanced-math": 15,
+  "problem-solving-and-data-analysis": 7,
+  "geometry-and-trigonometry": 7,
+};
 
-export function practiceTestCount(rwQuestions: number, mathQuestions: number): number {
-  const byRw = Math.floor(rwQuestions / FULL_TEST_QUESTIONS.reading_writing);
-  const byMath = Math.floor(mathQuestions / FULL_TEST_QUESTIONS.math);
-  return Math.max(1, Math.min(MAX_FORMS, byRw, byMath));
+/** Ceiling, so a huge bank does not produce an unbrowsable list. */
+export const MAX_FORMS = 100;
+
+/**
+ * How many numbered tests the bank can fill with the right domain mix. The
+ * scarcest domain decides: 4,000 Math questions do not make more tests if
+ * there are only enough Craft and Structure questions for two.
+ */
+export function practiceTestCount(domainCounts: Record<string, number>): number {
+  const capacity = Object.entries(PER_TEST).map(([domain, need]) =>
+    Math.floor((domainCounts[domain] ?? 0) / need),
+  );
+  return Math.max(1, Math.min(MAX_FORMS, ...capacity));
+}
+
+/** Which domain limits the test count, for the admin view. */
+export function limitingDomain(domainCounts: Record<string, number>): string {
+  let worst = "";
+  let worstCap = Infinity;
+  for (const [domain, need] of Object.entries(PER_TEST)) {
+    const cap = (domainCounts[domain] ?? 0) / need;
+    if (cap < worstCap) {
+      worstCap = cap;
+      worst = domain;
+    }
+  }
+  return worst;
 }
 
 /** Deterministic 32-bit PRNG. Small, fast and good enough for shuffling. */

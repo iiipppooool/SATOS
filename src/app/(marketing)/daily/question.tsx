@@ -6,6 +6,7 @@ import { Stimulus } from "@/components/stimulus";
 import { Button, Notice } from "@/components/ui";
 import type { QuestionReveal } from "@/lib/question-view";
 import { answerDailyAction } from "./actions";
+import { ReportQuestion } from "@/components/report-question";
 
 interface Result {
   correct: boolean;
@@ -14,11 +15,13 @@ interface Result {
 }
 
 export function DailyQuestion({
+  questionId,
   day,
   question,
   initial,
   signedIn,
 }: {
+  questionId: string;
   day: string;
   question: {
     stimulus: string | null;
@@ -93,6 +96,7 @@ export function DailyQuestion({
           <div className="rounded-[var(--radius-control)] bg-bg-sunken p-4 text-xs leading-relaxed text-text-muted whitespace-pre-line">
             {result.reveal.explanation}
           </div>
+          {signedIn ? <ReportQuestion questionId={questionId} /> : null}
         </div>
       ) : (
         <Button variant="primary" onClick={submit} disabled={!selected || pending}>

@@ -106,9 +106,14 @@ export default async function SettingsPage() {
           <KeyValue label="Signed in as">{user.email}</KeyValue>
           <KeyValue label="Questions answered">{attempts}</KeyValue>
           {user.role === "admin" ? (
-            <Link href="/admin/import" className={`${buttonClass("ghost", "sm")} mt-2`}>
-              Import questions (admin)
-            </Link>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Link href="/admin/import" className={buttonClass("ghost", "sm")}>
+                Import questions (admin)
+              </Link>
+              <Link href="/admin/reports" className={buttonClass("ghost", "sm")}>
+                Reported questions (admin)
+              </Link>
+            </div>
           ) : null}
         </CardBody>
       </Card>

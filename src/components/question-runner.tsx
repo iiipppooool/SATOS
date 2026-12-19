@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { ReportQuestion } from "./report-question";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -569,6 +570,8 @@ export function QuestionRunner({
                 {reveal.explanation}
               </p>
             </div>
+
+            <ReportQuestion questionId={question.id} />
 
             <Divider />
 

@@ -16,6 +16,7 @@ import {
   formFromConfig,
   homeForm,
   mulberry32,
+  PER_TEST,
   practiceTestCount,
   shuffleWith,
 } from "@/lib/domain/forms";
@@ -29,10 +30,12 @@ import { safeNext } from "@/lib/safe-next";
 import { upcomingSatDates } from "@/lib/brand";
 
 describe("practice test forms", () => {
-  it("derives the number of tests from the bank and never claims more", () => {
-    expect(practiceTestCount(115, 176)).toBe(2);
-    expect(practiceTestCount(0, 0)).toBe(1);
-    expect(practiceTestCount(54 * 10, 44 * 3)).toBe(3);
+  it("derives the number of tests from the scarcest domain", () => {
+    const full = (n: number) => Object.fromEntries(Object.entries(PER_TEST).map(([d, k]) => [d, k * n]));
+    expect(practiceTestCount(full(80))).toBe(80);
+    expect(practiceTestCount({})).toBe(1);
+    // Plenty of Math does not make more tests while one R&W domain is short.
+    expect(practiceTestCount({ ...full(80), "craft-and-structure": 15 * 2 + 7 })).toBe(2);
   });
 
   it("is reproducible: the same seed shuffles the same way", () => {

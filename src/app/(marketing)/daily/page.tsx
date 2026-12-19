@@ -61,6 +61,7 @@ export default async function DailyPage() {
             {SECTION_LABEL[question.section]} · {question.skillName}
           </p>
           <DailyQuestion
+            questionId={question.id}
             day={today}
             question={{
               stimulus: question.stimulus,

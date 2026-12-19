@@ -54,6 +54,7 @@ model User {
   blitzPlayers      BlitzPlayer[]
   hostedRooms       BlitzRoom[]
   dailyAnswers      DailyAnswer[]
+  questionReports   QuestionReport[]
 
   @@index([email])
 }
@@ -173,6 +174,17 @@ model Question {
   restrictedText     Boolean @default(false)
   testAdministration String? // e.g. "2026-10" when, and only when, verified
 
+  // --- Generation provenance and QA ----------------------------------------
+  // generatorId names the parameterised generator or prompt that produced the
+  // item, generatorVersion the version of that code or prompt, so a bad batch
+  // can be found and pulled in one query.
+  generatorId      String?
+  generatorVersion String?
+  // human_written | auto_verified | llm_audited | human_reviewed | quarantined
+  qaStatus         String  @default("human_written")
+  // Hash of the normalised stem, stimulus and options, for deduplication.
+  contentHash      String?
+
   authorId String?
   author   User?   @relation("QuestionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
 
@@ -196,10 +208,14 @@ model Question {
   tutorThreads    TutorThread[]
   examItems       ExamItem[]
 
+  reports QuestionReport[]
+
   @@index([skillId])
   @@index([section, difficulty])
   @@index([source])
   @@index([active])
+  @@index([generatorId])
+  @@index([contentHash])
 }
 
 model Choice {
@@ -747,4 +763,27 @@ model DailyAnswer {
 
   @@unique([userId, day])
   @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Question reports. Enough independent reports quarantine a question
+// automatically (it stops being served) until an admin reviews it.
+// ---------------------------------------------------------------------------
+
+model QuestionReport {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // wrong_key | unclear | typo | bad_figure | other
+  reason    String
+  note      String?
+  // open | upheld | dismissed
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+
+  @@unique([questionId, userId])
+  @@index([status, createdAt])
 }

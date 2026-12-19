@@ -70,7 +70,7 @@ const MIX: Record<ModuleTier, Record<number, number>> = {
   hard: { 1: 0.04, 2: 0.12, 3: 0.26, 4: 0.34, 5: 0.24 },
 };
 
-function distribute(total: number, weights: Record<number, number>): Record<number, number> {
+export function distribute(total: number, weights: Record<number, number>): Record<number, number> {
   const counts: Record<number, number> = {};
   let assigned = 0;
   const bands = [1, 2, 3, 4, 5];

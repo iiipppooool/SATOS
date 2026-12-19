@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { isAdminEmail, requireUser } from "@/lib/auth";
+import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/db";
 import { ImportForm } from "./form";
 import {
@@ -17,8 +16,7 @@ export const metadata = { title: "Import questions" };
 export const dynamic = "force-dynamic";
 
 export default async function ImportPage() {
-  const user = await requireUser();
-  if (user.role !== "admin" || !isAdminEmail(user.email)) notFound();
+  const user = await requireAdmin();
 
   const batches = await prisma.importBatch.findMany({
     where: { userId: user.id },

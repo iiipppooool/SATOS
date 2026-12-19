@@ -75,6 +75,10 @@ CREATE TABLE "Question" (
     "verified" BOOLEAN NOT NULL DEFAULT false,
     "restrictedText" BOOLEAN NOT NULL DEFAULT false,
     "testAdministration" TEXT,
+    "generatorId" TEXT,
+    "generatorVersion" TEXT,
+    "qaStatus" TEXT NOT NULL DEFAULT 'human_written',
+    "contentHash" TEXT,
     "authorId" TEXT,
     "importBatchId" TEXT,
     "parentQuestionId" TEXT,
@@ -449,6 +453,19 @@ CREATE TABLE "DailyAnswer" (
     CONSTRAINT "DailyAnswer_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- CreateTable
+CREATE TABLE "QuestionReport" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "questionId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "reason" TEXT NOT NULL,
+    "note" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'open',
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "QuestionReport_questionId_fkey" FOREIGN KEY ("questionId") REFERENCES "Question" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "QuestionReport_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
@@ -478,6 +495,12 @@ CREATE INDEX "Question_source_idx" ON "Question"("source");
 
 -- CreateIndex
 CREATE INDEX "Question_active_idx" ON "Question"("active");
+
+-- CreateIndex
+CREATE INDEX "Question_generatorId_idx" ON "Question"("generatorId");
+
+-- CreateIndex
+CREATE INDEX "Question_contentHash_idx" ON "Question"("contentHash");
 
 -- CreateIndex
 CREATE INDEX "Choice_questionId_idx" ON "Choice"("questionId");
@@ -616,4 +639,10 @@ CREATE INDEX "DailyAnswer_userId_createdAt_idx" ON "DailyAnswer"("userId", "crea
 
 -- CreateIndex
 CREATE UNIQUE INDEX "DailyAnswer_userId_day_key" ON "DailyAnswer"("userId", "day");
+
+-- CreateIndex
+CREATE INDEX "QuestionReport_status_createdAt_idx" ON "QuestionReport"("status", "createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "QuestionReport_questionId_userId_key" ON "QuestionReport"("questionId", "userId");
 

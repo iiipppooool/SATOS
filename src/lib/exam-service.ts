@@ -12,87 +12,52 @@ import {
 } from "./domain/exam";
 import { MATH_SPR_SHARE } from "./domain/taxonomy";
 import { recordAttempt } from "./practice";
-import {
-  formFromConfig,
-  homeForm,
-  moduleSeed,
-  mulberry32,
-  shuffleWith,
-  type FormRef,
-} from "./domain/forms";
+import { formFromConfig, homeForm, moduleSeed, mulberry32, type FormRef } from "./domain/forms";
+import { assembleModule, type PoolItem } from "./domain/assembly";
+import { DOMAINS } from "./domain/taxonomy";
 import type { ExamShape, ModuleTier, Section } from "./domain/enums";
 
 /**
- * Assembling a module from the bank.
- *
- * The blueprint asks for a specific difficulty mix. Our bank will not always
- * have enough questions at every level, so the filler logic walks outwards
- * from the wanted difficulty rather than failing: a 27-question module is
- * still a useful rehearsal even if its mix is imperfect, and the UI says so
- * when the bank was too thin to match the blueprint.
+ * Assembling a module from the bank: see src/lib/domain/assembly.ts for the
+ * rules (domain mix, then difficulty mix, then variety). When the bank is too
+ * thin for the blueprint the module is still built, shorter, and the shortfall
+ * is reported.
  */
 async function pickQuestionsForModule(
   plan: ExamPlanModule,
   excludeIds: Set<string>,
   form?: FormRef,
 ): Promise<{ ids: string[]; shortfall: number }> {
-  const pool = await prisma.question.findMany({
+  const rows = await prisma.question.findMany({
     where: { active: true, section: plan.section },
-    select: { id: true, difficulty: true, format: true },
+    select: { id: true, difficulty: true, generatorId: true, skill: { select: { domainId: true } } },
     // A stable order is what makes a seeded form reproducible.
     orderBy: { id: "asc" },
   });
 
-  const available = pool.filter((q) => !excludeIds.has(q.id));
-  const byDifficulty = new Map<number, string[]>();
-  for (const question of available) {
-    const list = byDifficulty.get(question.difficulty) ?? [];
-    list.push(question.id);
-    byDifficulty.set(question.difficulty, list);
-  }
+  const pool: PoolItem[] = rows
+    .filter((q) => !excludeIds.has(q.id))
+    .map((q) => ({
+      id: q.id,
+      difficulty: q.difficulty,
+      domainId: q.skill.domainId,
+      generatorId: q.generatorId,
+    }));
 
-  if (form) {
-    // Seeded: shuffle, then move this form's own questions to the end of each
-    // list, because take() pops from the end. Borrowed questions are used
-    // only once the form's own slice is exhausted.
-    const random = mulberry32(moduleSeed(form.form, plan.slot, plan.tier));
-    for (const [band, list] of byDifficulty) {
-      shuffleWith(list, random);
-      const own = list.filter((id) => homeForm(id, form.formCount) === form.form);
-      const borrowed = list.filter((id) => homeForm(id, form.formCount) !== form.form);
-      byDifficulty.set(band, [...borrowed, ...own]);
-    }
-  } else {
-    for (const list of byDifficulty.values()) shuffle(list);
-  }
+  const random = form ? mulberry32(moduleSeed(form.form, plan.slot, plan.tier)) : Math.random;
+  const result = assembleModule({
+    pool,
+    questionCount: plan.questionCount,
+    difficultyMix: plan.difficultyMix,
+    domains: DOMAINS.filter((d) => d.section === plan.section).map((d) => ({
+      domainId: d.id,
+      weight: d.weight,
+    })),
+    random,
+    preferred: form ? (id) => homeForm(id, form.formCount) === form.form : undefined,
+  });
 
-  const chosen: string[] = [];
-  const take = (band: number): string | null => {
-    const list = byDifficulty.get(band);
-    if (!list || list.length === 0) return null;
-    return list.pop() ?? null;
-  };
-
-  for (const [bandText, wanted] of Object.entries(plan.difficultyMix)) {
-    const band = Number(bandText);
-    for (let i = 0; i < wanted; i += 1) {
-      let id = take(band);
-      // Walk outwards to the nearest band that still has questions.
-      for (let distance = 1; !id && distance <= 4; distance += 1) {
-        id = take(band - distance) ?? take(band + distance);
-      }
-      if (id) chosen.push(id);
-    }
-  }
-
-  return { ids: chosen, shortfall: Math.max(0, plan.questionCount - chosen.length) };
-}
-
-function shuffle<T>(items: T[]): void {
-  for (let i = items.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j]!, items[i]!];
-  }
+  return { ids: result.ids, shortfall: result.shortfall };
 }
 
 export interface StartExamResult {
