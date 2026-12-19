@@ -41,6 +41,27 @@ if (!process.env.DATABASE_URL) {
   }
 }
 
+// On Vercel a missing or SQLite URL can never work: the filesystem is read-only
+// at runtime and every deploy starts empty. Stop the build with a clear fix
+// instead of letting prisma create a throwaway SQLite file.
+if (process.env.VERCEL) {
+  const u = process.env.DATABASE_URL ?? "";
+  if (!u.startsWith("postgres://") && !u.startsWith("postgresql://")) {
+    const env = process.env.VERCEL_ENV ?? "this";
+    console.error(
+      `\nDATABASE_URL is ${u ? "not a Postgres URL" : "not set"} for the ${env} environment.\n` +
+        "Fix: Vercel -> Project -> Storage -> create a Postgres database (e.g. Neon) and connect it\n" +
+        `to Production AND Preview, or add DATABASE_URL by hand under Settings -> Environment Variables\n` +
+        `with the "${env}" environment ticked. Also set AUTH_SECRET. Then redeploy.\n`,
+    );
+    process.exit(1);
+  }
+  if (!process.env.AUTH_SECRET) {
+    console.error(`\nAUTH_SECRET is not set for the ${process.env.VERCEL_ENV ?? "this"} environment. Add it under Settings -> Environment Variables (any long random string, e.g. from \`openssl rand -base64 32\`), then redeploy.\n`);
+    process.exit(1);
+  }
+}
+
 const provider = providerFor(process.env.DATABASE_URL);
 const schema = readFileSync(schemaPath, "utf8");
 const pattern = /(datasource db \{[^}]*?provider\s*=\s*)"[a-z0-9]+"/;
