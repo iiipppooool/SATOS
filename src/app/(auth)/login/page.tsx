@@ -1,39 +1,42 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentUser, signupAllowed, userCount } from "@/lib/auth";
+import { getCurrentUser, signupAllowed } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-next";
+import { Logo } from "@/components/logo";
 import { LoginForm } from "./form";
 
 export const metadata = { title: "Sign in" };
 
-export default async function LoginPage() {
-  if (await getCurrentUser()) redirect("/dashboard");
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const next = safeNext((await searchParams).next);
+  if (await getCurrentUser()) redirect(next);
 
-  const [open, users] = await Promise.all([signupAllowed(), userCount()]);
+  const open = await signupAllowed();
 
   return (
     <div className="animate-in">
       <div className="mb-8">
-        <div className="mb-5 flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-sm font-bold text-accent-contrast">
-            S
-          </div>
-          <span className="text-sm font-semibold tracking-tight">SAT OS</span>
-        </div>
+        <Logo className="mb-5" />
         <h1 className="text-xl font-semibold tracking-tight">Sign in</h1>
         <p className="mt-1.5 text-xs leading-relaxed text-text-muted">
-          {users === 0
-            ? "No account exists on this instance yet. Create one to begin."
-            : "Your practice history, error log and study plan are stored privately in this instance."}
+          Pick up where you left off.
         </p>
       </div>
 
-      <LoginForm />
+      <LoginForm next={next} />
 
       {open ? (
         <p className="mt-6 text-center text-xs text-text-muted">
-          {users === 0 ? "First time here? " : "Need an account? "}
-          <Link href="/signup" className="font-medium text-accent hover:underline">
-            Create one
+          Need an account?{" "}
+          <Link
+            href={next === "/dashboard" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`}
+            className="font-medium text-accent hover:underline"
+          >
+            Create one free
           </Link>
         </p>
       ) : null}

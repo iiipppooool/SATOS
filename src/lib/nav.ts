@@ -17,15 +17,9 @@ export const NAV: NavGroup[] = [
     items: [
       {
         href: "/dashboard",
-        label: "Command Centre",
+        label: "Home",
         icon: "gauge",
         description: "Where you stand, and what to do today",
-      },
-      {
-        href: "/analytics",
-        label: "Analytics",
-        icon: "chart",
-        description: "Accuracy, timing and trend over time",
       },
     ],
   },
@@ -33,60 +27,43 @@ export const NAV: NavGroup[] = [
     label: "Practice",
     items: [
       {
-        href: "/practice",
-        label: "Practice",
-        icon: "target",
-        description: "Build a drill from any skill or difficulty",
-      },
-      {
-        href: "/trainer",
-        label: "Pattern Trainer",
-        icon: "zap",
-        description: "Name the pattern before you solve it",
-      },
-      {
         href: "/exam",
-        label: "Exam Simulator",
+        label: "Practice tests",
         icon: "clock",
-        description: "Full adaptive digital SAT under timed conditions",
-      },
-    ],
-  },
-  {
-    label: "Diagnose",
-    items: [
-      {
-        href: "/weaknesses",
-        label: "Weakness Detector",
-        icon: "crosshair",
-        description: "Ranked by points recoverable, not by how weak",
+        description: "Full-length adaptive tests under timed conditions",
       },
       {
-        href: "/errors",
-        label: "Error Log",
-        icon: "alert",
-        description: "Every mistake, classified by cause",
-      },
-    ],
-  },
-  {
-    label: "Library",
-    items: [
-      {
-        href: "/bank",
-        label: "Question Bank",
+        href: "/practice",
+        label: "Question bank",
         icon: "library",
-        description: "Search, filter and collect questions",
+        description: "Drill any skill at any difficulty",
       },
+      {
+        href: "/blitz",
+        label: "Blitz",
+        icon: "swords",
+        description: "Fast rounds, solo or against friends",
+      },
+      {
+        href: "/vocabulary",
+        label: "Vocabulary",
+        icon: "book",
+        description: "Flashcards with spaced repetition",
+      },
+    ],
+  },
+  {
+    label: "Support",
+    items: [
       {
         href: "/tutor",
-        label: "AI Tutor",
+        label: "AI tutor",
         icon: "sparkles",
-        description: "Explanations, variants and mistake analysis",
+        description: "Explanations of your mistakes",
       },
       {
         href: "/plan",
-        label: "Study Plan",
+        label: "Study plan",
         icon: "calendar",
         description: "Your schedule between now and the test",
       },

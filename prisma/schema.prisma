@@ -36,19 +36,24 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  settings      UserSettings?
-  attempts      Attempt[]
-  sessions      PracticeSession[]
-  skillMastery  SkillMastery[]
-  questionCards QuestionCard[]
-  errorLog      ErrorLogEntry[]
-  plans         StudyPlan[]
-  examAttempts  ExamAttempt[]
-  collections   QuestionCollection[]
-  tutorThreads  TutorThread[]
-  snapshots     ScoreSnapshot[]
-  importBatches ImportBatch[]
-  authoredQuestions Question[] @relation("QuestionAuthor")
+  settings          UserSettings?
+  attempts          Attempt[]
+  sessions          PracticeSession[]
+  skillMastery      SkillMastery[]
+  questionCards     QuestionCard[]
+  errorLog          ErrorLogEntry[]
+  plans             StudyPlan[]
+  examAttempts      ExamAttempt[]
+  collections       QuestionCollection[]
+  tutorThreads      TutorThread[]
+  snapshots         ScoreSnapshot[]
+  importBatches     ImportBatch[]
+  authoredQuestions Question[]           @relation("QuestionAuthor")
+  subscription      Subscription?
+  vocabCards        VocabCard[]
+  blitzPlayers      BlitzPlayer[]
+  hostedRooms       BlitzRoom[]
+  dailyAnswers      DailyAnswer[]
 
   @@index([email])
 }
@@ -58,12 +63,12 @@ model UserSettings {
   userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  theme            String   @default("dark")   // dark | light | system
-  targetScore      Int      @default(1550)
+  theme            String    @default("dark") // dark | light | system
+  targetScore      Int       @default(1550)
   testDate         DateTime?
-  dailyMinutes     Int      @default(105)
-  studyDaysPerWeek Int      @default(6)
-  timezone         String   @default("Europe/London")
+  dailyMinutes     Int       @default(105)
+  studyDaysPerWeek Int       @default(6)
+  timezone         String    @default("Europe/London")
 
   // AI provider is configurable so the underlying model can change without
   // touching application code. See src/lib/ai/.
@@ -83,8 +88,8 @@ model UserSettings {
 // ---------------------------------------------------------------------------
 
 model Domain {
-  id      String @id              // stable slug, e.g. "algebra"
-  section String                  // reading_writing | math
+  id      String @id // stable slug, e.g. "algebra"
+  section String // reading_writing | math
   name    String
   // Share of the section's operational questions, per the College Board
   // digital SAT assessment specification. Used to weight score estimates.
@@ -98,9 +103,9 @@ model Domain {
 }
 
 model Skill {
-  id       String @id            // stable slug, e.g. "linear-equations-one-variable"
+  id       String  @id // stable slug, e.g. "linear-equations-one-variable"
   domainId String
-  domain   Domain @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domain   Domain  @relation(fields: [domainId], references: [id], onDelete: Cascade)
   name     String
   // Short description of what the skill tests, shown in the weakness detector.
   blurb    String?
@@ -158,14 +163,14 @@ model Question {
   // SAT OS never presents unverified material as an official exam paper.
   // source is one of: original_authored | official_practice | user_imported
   //                 | ai_generated | third_party | recalled_unverified
-  source        String  @default("original_authored")
-  sourceRef     String? // e.g. "Official SAT Practice Test 4, Module 2, Q12"
-  sourceUrl     String?
-  licenceNote   String?
-  verified      Boolean @default(false)
+  source             String  @default("original_authored")
+  sourceRef          String? // e.g. "Official SAT Practice Test 4, Module 2, Q12"
+  sourceUrl          String?
+  licenceNote        String?
+  verified           Boolean @default(false)
   // True when the body text is reproduced from a copyrighted source and is
   // therefore stored only in the owner's private instance.
-  restrictedText Boolean @default(false)
+  restrictedText     Boolean @default(false)
   testAdministration String? // e.g. "2026-10" when, and only when, verified
 
   authorId String?
@@ -202,7 +207,7 @@ model Choice {
   questionId String
   question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
 
-  label     String  // A | B | C | D
+  label     String // A | B | C | D
   text      String
   isCorrect Boolean @default(false)
 
@@ -239,9 +244,9 @@ model PracticeSession {
   correctCount  Int @default(0)
   totalTimeMs   Int @default(0)
 
-  attempts     Attempt[]
-  assignment   Assignment?
-  examAttempt  ExamAttempt?
+  attempts    Attempt[]
+  assignment  Assignment?
+  examAttempt ExamAttempt?
 
   @@index([userId, startedAt])
   @@index([userId, kind])
@@ -299,21 +304,21 @@ model SkillMastery {
   skillId String
   skill   Skill  @relation(fields: [skillId], references: [id], onDelete: Cascade)
 
-  attempts        Int   @default(0)
-  correct         Int   @default(0)
+  attempts         Int   @default(0)
+  correct          Int   @default(0)
   // Exponentially weighted recent accuracy, 0..1. Reacts faster than the
   // lifetime ratio, which is what you want when a weakness is being fixed.
-  recentAccuracy  Float @default(0)
-  avgSolveMs      Int   @default(0)
-  avgRecognitionMs Int  @default(0)
-  patternHitRate  Float @default(0)
+  recentAccuracy   Float @default(0)
+  avgSolveMs       Int   @default(0)
+  avgRecognitionMs Int   @default(0)
+  patternHitRate   Float @default(0)
 
   // 0..100, blends accuracy, speed and difficulty reached.
   mastery Float @default(0)
 
-  intervalDays Float    @default(0)
-  easeFactor   Float    @default(2.5)
-  repetitions  Int      @default(0)
+  intervalDays Float     @default(0)
+  easeFactor   Float     @default(2.5)
+  repetitions  Int       @default(0)
   dueAt        DateTime?
   lastSeenAt   DateTime?
 
@@ -382,14 +387,14 @@ model StudyPlan {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  name       String
-  startDate  DateTime
-  testDate   DateTime
-  daysPerWeek Int
+  name          String
+  startDate     DateTime
+  testDate      DateTime
+  daysPerWeek   Int
   minutesPerDay Int
-  targetScore Int
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
+  targetScore   Int
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
 
   days PlanDay[]
 
@@ -409,7 +414,7 @@ model PlanDay {
   theme         String?
   targetMinutes Int
   // pending | in_progress | done | skipped
-  status        String   @default("pending")
+  status        String    @default("pending")
   completedAt   DateTime?
 
   assignments Assignment[]
@@ -461,11 +466,11 @@ model ExamAttempt {
   finishedAt DateTime?
   abandoned  Boolean   @default(false)
 
-  rwRaw     Int?
-  mathRaw   Int?
-  rwScaled  Int?
+  rwRaw      Int?
+  mathRaw    Int?
+  rwScaled   Int?
   mathScaled Int?
-  total     Int?
+  total      Int?
 
   modules ExamModule[]
 
@@ -612,19 +617,134 @@ model ImportBatch {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   name        String
-  source      String  // which of the Question.source values the rows carry
+  source      String // which of the Question.source values the rows carry
   sourceRef   String?
   licenceNote String?
   notes       String?
 
-  rowsSeen     Int @default(0)
-  rowsImported Int @default(0)
-  rowsRejected Int @default(0)
+  rowsSeen     Int     @default(0)
+  rowsImported Int     @default(0)
+  rowsRejected Int     @default(0)
   report       String? // JSON array of per-row validation errors
 
   createdAt DateTime @default(now())
 
   questions Question[]
 
+  @@index([userId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Billing (Stripe). One row per user, kept in step by the webhook.
+// ---------------------------------------------------------------------------
+
+model Subscription {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  stripeCustomerId     String    @unique
+  stripeSubscriptionId String?   @unique
+  priceId              String?
+  // Stripe's own status: active | trialing | past_due | canceled | incomplete
+  // | incomplete_expired | unpaid | paused. "none" before the first checkout.
+  status               String    @default("none")
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Vocabulary flashcards. Words live in src/lib/content/vocabulary.ts; a card
+// row exists only once the user has reviewed that word at least once.
+// ---------------------------------------------------------------------------
+
+model VocabCard {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wordId String
+
+  intervalDays Float    @default(0)
+  easeFactor   Float    @default(2.5)
+  repetitions  Int      @default(0)
+  lapses       Int      @default(0)
+  dueAt        DateTime
+  lastGrade    Int?
+  reviewedAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, wordId])
+  @@index([userId, dueAt])
+}
+
+// ---------------------------------------------------------------------------
+// Blitz. A solo run is a room with one player and kind "solo", so solo and
+// multiplayer share one engine. Answers are graded on the server.
+// ---------------------------------------------------------------------------
+
+model BlitzRoom {
+  id     String @id @default(cuid())
+  code   String @unique
+  kind   String @default("solo") // solo | multi
+  hostId String
+  host   User   @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  // lobby | playing | finished
+  status      String    @default("lobby")
+  questionIds String // JSON array, the same order for every player
+  durationSec Int       @default(300)
+  startedAt   DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  players BlitzPlayer[]
+
+  @@index([status, createdAt])
+}
+
+model BlitzPlayer {
+  id     String    @id @default(cuid())
+  roomId String
+  room   BlitzRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  userId String
+  user   User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  score      Int @default(0)
+  answered   Int @default(0)
+  correct    Int @default(0)
+  streak     Int @default(0)
+  bestStreak Int @default(0)
+  lives      Int @default(3)
+
+  // Index into the room's questionIds, and when that question was served,
+  // so the per-question clock is enforced on the server.
+  currentIndex      Int       @default(0)
+  questionStartedAt DateTime?
+  finishedAt        DateTime?
+  lastSeenAt        DateTime  @default(now())
+  joinedAt          DateTime  @default(now())
+
+  @@unique([roomId, userId])
+  @@index([userId, finishedAt])
+  @@index([finishedAt, score])
+}
+
+// ---------------------------------------------------------------------------
+// Daily question: one per calendar day (UTC), the same for everyone.
+// ---------------------------------------------------------------------------
+
+model DailyAnswer {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  day        String // YYYY-MM-DD, UTC
+  questionId String
+  correct    Boolean
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, day])
   @@index([userId, createdAt])
 }

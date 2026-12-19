@@ -7,6 +7,9 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { finishExam, startExam, submitModule } from "@/lib/exam-service";
 import { ExamShape } from "@/lib/domain/enums";
+import { getEntitlements } from "@/lib/billing";
+import { getCatalog } from "@/lib/catalog";
+import { canStartForm } from "@/lib/domain/forms";
 
 export interface ExamState {
   error?: string;
@@ -20,6 +23,10 @@ export async function startExamAction(
 
   const shape = ExamShape.safeParse(formData.get("shape") ?? "full");
   if (!shape.success) return { error: "Choose a valid exam shape." };
+
+  // Custom section tests are a Plus feature; numbered tests have their own action.
+  const entitlements = await getEntitlements(user.id);
+  if (!entitlements.plus) return { error: "Section tests are part of Plus." };
 
   const open = await prisma.examAttempt.findFirst({
     where: { userId: user.id, finishedAt: null, abandoned: false },
@@ -37,6 +44,32 @@ export async function startExamAction(
     };
   }
 
+  redirect(`/exam/${examId}`);
+}
+
+/** Start (or resume) numbered Practice Test n. */
+export async function startFormAction(formNumber: number): Promise<void> {
+  const user = await requireUser();
+
+  const open = await prisma.examAttempt.findFirst({
+    where: { userId: user.id, finishedAt: null, abandoned: false },
+    select: { id: true },
+  });
+  if (open) redirect(`/exam/${open.id}`);
+
+  const [{ practiceTests: formCount }, entitlements] = await Promise.all([
+    getCatalog(),
+    getEntitlements(user.id),
+  ]);
+  if (!Number.isInteger(formNumber) || formNumber < 1 || formNumber > formCount) {
+    redirect("/exam");
+  }
+  if (!canStartForm(formNumber, entitlements.practiceTests)) redirect("/pricing?from=tests");
+
+  const { examId } = await startExam(user.id, "full", `Practice Test ${formNumber}`, {
+    form: formNumber,
+    formCount,
+  });
   redirect(`/exam/${examId}`);
 }
 

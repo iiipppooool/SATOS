@@ -28,7 +28,7 @@ export interface ExamPlanModule {
   durationSec: number;
   /** Target difficulty mix, as counts per 1-5 difficulty band. */
   difficultyMix: Record<number, number>;
-  /** How many should be student-produced response, for Maths modules. */
+  /** How many should be student-produced response, for Math modules. */
   sprCount: number;
 }
 
@@ -182,8 +182,8 @@ export interface ExamScore {
  * Reaching the hard second module is itself evidence of ability, and a student
  * routed to the easy module cannot reach the top of the scale however well
  * they do on it -- that is how the real test behaves. The adjustment below
- * reproduces that behaviour: an easy-tier route caps the section, and a
- * hard-tier route lifts it.
+ * reproduces that behaviour: an easy-tier route caps the section, and only a
+ * hard-tier route can reach the top of the scale.
  */
 export function scoreExam(modules: ModuleResult[]): ExamScore {
   const score = (section: Section): { raw: number; scaled: number | null } => {
@@ -202,8 +202,10 @@ export function scoreExam(modules: ModuleResult[]): ExamScore {
       // commonly cited practical cap; treated as an approximation.
       return { raw, scaled: Math.min(650, base) };
     }
-    // Routed to the harder module: raw marks there are worth more.
-    return { raw, scaled: Math.min(800, Math.round(base * 1.08 / 10) * 10) };
+    // Routed to the harder module: the full scale is open. No bonus on top:
+    // a flat uplift inflated every hard-route score, and an inflated estimate
+    // does more harm to a student's planning than a cautious one.
+    return { raw, scaled: Math.min(800, base) };
   };
 
   const rw = score("reading_writing");

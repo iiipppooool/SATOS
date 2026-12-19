@@ -6,11 +6,12 @@ import { Button, Input, Label } from "@/components/ui";
 
 const INITIAL: AuthState = {};
 
-export function LoginForm() {
+export function LoginForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(loginAction, INITIAL);
 
   return (
     <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next} />
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
         <Input

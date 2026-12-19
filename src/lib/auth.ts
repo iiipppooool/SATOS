@@ -148,11 +148,22 @@ export async function verifyPassword(password: string, passwordHash: string): Pr
   return compare(password, passwordHash);
 }
 
-/** Signup is open only while no account exists, or while ALLOW_SIGNUP is set. */
+/** Signup is open unless the operator closes it with SIGNUP_CLOSED=true. */
 export async function signupAllowed(): Promise<boolean> {
-  if (process.env.ALLOW_SIGNUP === "true") return true;
-  const count = await prisma.user.count();
-  return count === 0;
+  return process.env.SIGNUP_CLOSED !== "true";
+}
+
+/**
+ * Admins get every paid feature without paying, so the operator can test.
+ * Granted by email from ADMIN_EMAILS (comma-separated), never by signup order:
+ * on a public site the first account is not necessarily yours.
+ */
+export function isAdminEmail(email: string): boolean {
+  return (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean)
+    .includes(email.toLowerCase());
 }
 
 export async function userCount(): Promise<number> {

@@ -12,6 +12,8 @@ import {
 } from "@/lib/practice";
 import { getQuestionReveal, type QuestionReveal } from "@/lib/question-view";
 import { Confidence, ErrorCategory, Section, SessionKind } from "@/lib/domain/enums";
+import { bankRemaining } from "@/lib/usage";
+import { FREE_LIMITS } from "@/lib/brand";
 
 const StartSchema = z.object({
   kind: SessionKind.default("drill"),
@@ -52,13 +54,21 @@ export async function startSessionAction(
     return { error: "The minimum difficulty cannot be above the maximum." };
   }
 
+  const remaining = await bankRemaining(user.id);
+  if (remaining === 0) {
+    return {
+      error: `You've used today's ${FREE_LIMITS.bankQuestionsPerDay} free questions. They reset at midnight UTC, or upgrade to Plus for unlimited practice.`,
+    };
+  }
+  const count = remaining === null ? parsed.data.count : Math.min(parsed.data.count, remaining);
+
   let sessionId: string;
   try {
     const session = await createPracticeSession({
       userId: user.id,
       targetScore: user.settings.targetScore,
       kind: parsed.data.kind,
-      count: parsed.data.count,
+      count,
       section: parsed.data.section,
       skillIds: parsed.data.skillIds.length > 0 ? parsed.data.skillIds : undefined,
       difficultyRange: [minDifficulty, maxDifficulty],
@@ -119,6 +129,13 @@ export async function submitAnswerAction(input: unknown): Promise<AnswerResult> 
     where: { sessionId: session.id, questionId: data.questionId },
     select: { id: true },
   });
+  if (!already && (await bankRemaining(user.id)) === 0) {
+    return {
+      ok: false,
+      error: `That's today's ${FREE_LIMITS.bankQuestionsPerDay} free questions used. Upgrade to Plus for unlimited practice.`,
+    };
+  }
+
   if (already) {
     const reveal = await getQuestionReveal(data.questionId);
     return {

@@ -24,7 +24,7 @@ import { SECTION_LABEL, type Section } from "@/lib/domain/enums";
  * single blue hue, light to dark, because the bars are one measure across
  * categories and a rainbow there would imply a distinction that does not
  * exist. Only the one genuinely categorical distinction in the app, Reading
- * and Writing against Maths, gets two hues.
+ * and Writing against Math, gets two hues.
  *
  * Both palettes were checked with a colour-vision-deficiency validator against
  * this app's real surface colours (#ffffff light, #1c1f28 dark): every slot
@@ -421,7 +421,7 @@ export interface SectionPoint {
 }
 
 /**
- * The one place two hues are warranted: Reading and Writing against Maths are
+ * The one place two hues are warranted: Reading and Writing against Math are
  * genuinely different things, not two magnitudes of one measure. Both are
  * directly labelled as well as coloured, so identity never rests on hue alone.
  */

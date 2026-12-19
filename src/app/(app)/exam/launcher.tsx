@@ -9,18 +9,13 @@ const INITIAL: ExamState = {};
 
 const SHAPES = [
   {
-    value: "full",
-    label: "Full exam",
-    detail: "Both sections, four modules, about 2 hours 14 minutes plus a break.",
-  },
-  {
     value: "rw_only",
     label: "Reading and Writing only",
     detail: "Two modules, 64 minutes. Includes the routing decision.",
   },
   {
     value: "math_only",
-    label: "Maths only",
+    label: "Math only",
     detail: "Two modules, 70 minutes. Includes the routing decision.",
   },
   {
@@ -32,13 +27,13 @@ const SHAPES = [
 
 export function ExamLauncher({ hasOpenExam }: { hasOpenExam: boolean }) {
   const [state, action, pending] = useActionState(startExamAction, INITIAL);
-  const [shape, setShape] = useState("full");
+  const [shape, setShape] = useState("rw_only");
 
   return (
     <Card>
       <CardHeader>
         <div>
-          <CardTitle>Start an exam</CardTitle>
+          <CardTitle>Section test</CardTitle>
           <p className="mt-1 text-xs text-text-muted">
             Once a module starts, its timer runs down whether the tab is open or not. That is
             deliberate.
@@ -49,7 +44,7 @@ export function ExamLauncher({ hasOpenExam }: { hasOpenExam: boolean }) {
         <form action={action} className="space-y-4">
           <input type="hidden" name="shape" value={shape} />
 
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-3">
             {SHAPES.map((option) => {
               const active = shape === option.value;
               return (
@@ -92,10 +87,10 @@ export function ExamLauncher({ hasOpenExam }: { hasOpenExam: boolean }) {
             disabled={pending || hasOpenExam}
           >
             {pending
-              ? "Building exam..."
+              ? "Building test..."
               : hasOpenExam
-                ? "Finish your open exam first"
-                : "Begin exam"}
+                ? "Finish your open test first"
+                : "Begin section test"}
           </Button>
         </form>
       </CardBody>

@@ -14,6 +14,11 @@ import {
 import { getQuestionReveal, getQuestionView } from "@/lib/question-view";
 import { TutorIntent, type AiProvider } from "@/lib/domain/enums";
 import { ERROR_CATEGORY_LABEL, type ErrorCategory } from "@/lib/domain/enums";
+import { getEntitlements } from "@/lib/billing";
+import { startOfUtcDay } from "@/lib/domain/entitlements";
+
+/** Hard ceiling on tutor messages per user per UTC day, to cap API spend. */
+const TUTOR_MESSAGES_PER_DAY = 100;
 
 const AskSchema = z.object({
   threadId: z.string().optional().nullable(),
@@ -33,6 +38,25 @@ export interface TutorResponse {
 
 export async function askTutorAction(input: unknown): Promise<TutorResponse> {
   const user = await requireUser();
+
+  const entitlements = await getEntitlements(user.id);
+  if (!entitlements.aiTutor) {
+    return { ok: false, error: "The AI tutor is part of Plus. Upgrade on the Pricing page." };
+  }
+
+  const sentToday = await prisma.tutorMessage.count({
+    where: {
+      role: "user",
+      createdAt: { gte: startOfUtcDay(new Date()) },
+      thread: { userId: user.id },
+    },
+  });
+  if (sentToday >= TUTOR_MESSAGES_PER_DAY) {
+    return {
+      ok: false,
+      error: `You've reached today's limit of ${TUTOR_MESSAGES_PER_DAY} tutor messages. It resets at midnight UTC.`,
+    };
+  }
 
   if (!user.settings.aiEnabled) {
     return {

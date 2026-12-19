@@ -1,10 +1,14 @@
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { providerStatuses } from "@/lib/ai";
-import { DOMAINS, BLUEPRINT_UNVERIFIED_NOTE, EXAM_BLUEPRINT } from "@/lib/domain/taxonomy";
-import { SECTION_LABEL } from "@/lib/domain/enums";
+import Link from "next/link";
+import { getEntitlements } from "@/lib/billing";
+import { PLAN_NAME } from "@/lib/brand";
+import { billingPortalAction } from "@/app/billing-actions";
 import { SettingsForm } from "./form";
 import {
+  Badge,
+  buttonClass,
   Card,
   CardBody,
   CardHeader,
@@ -21,16 +25,18 @@ export default async function SettingsPage() {
   const user = await requireUser();
   const statuses = providerStatuses();
 
-  const [attempts, questions] = await Promise.all([
+  const [attempts, entitlements, subscription] = await Promise.all([
     prisma.attempt.count({ where: { userId: user.id } }),
-    prisma.question.count({ where: { active: true } }),
+    getEntitlements(user.id),
+    prisma.subscription.findUnique({ where: { userId: user.id }, select: { id: true } }),
   ]);
+  const hasStripeCustomer = Boolean(subscription);
 
   return (
     <div className="space-y-6">
       <SectionHeading
         title="Settings"
-        description="Profile, study targets, appearance and the AI provider. Everything here is stored only in this instance."
+        description="Profile, study targets, appearance and your plan."
       />
 
       <SettingsForm
@@ -51,55 +57,59 @@ export default async function SettingsPage() {
         providers={statuses}
       />
 
-      <Card>
+      <Card id="billing">
         <CardHeader>
           <div>
-            <CardTitle>Exam blueprint</CardTitle>
-            <p className="mt-1 text-xs text-text-muted">
-              The structure and weights the simulator and the score estimator use.
-            </p>
+            <CardTitle>Plan and billing</CardTitle>
           </div>
+          <Badge tone={entitlements.plus ? "correct" : "neutral"}>
+            {entitlements.plus ? PLAN_NAME.paid : PLAN_NAME.free}
+          </Badge>
         </CardHeader>
-        <CardBody className="space-y-4 pt-3">
-          <Notice tone="warning">{BLUEPRINT_UNVERIFIED_NOTE}</Notice>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                Modules
-              </p>
-              {EXAM_BLUEPRINT.map((module) => (
-                <KeyValue key={module.slot} label={module.slot.toUpperCase()}>
-                  {module.questionCount} questions ({module.pretestCount} unscored) ·{" "}
-                  {Math.round(module.durationSec / 60)} min
+        <CardBody className="space-y-3 pt-3">
+          {user.role === "admin" ? (
+            <Notice>Admin account: every Plus feature is on, without a subscription.</Notice>
+          ) : null}
+          {hasStripeCustomer && entitlements.status !== "none" ? (
+            <>
+              <KeyValue label="Status">{entitlements.status.replace(/_/g, " ")}</KeyValue>
+              {entitlements.currentPeriodEnd ? (
+                <KeyValue label={entitlements.cancelAtPeriodEnd ? "Ends on" : "Renews on"}>
+                  {entitlements.currentPeriodEnd.toLocaleDateString("en-US", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  })}
                 </KeyValue>
-              ))}
-            </div>
-            <div>
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-subtle">
-                Domain weights
-              </p>
-              {DOMAINS.map((domain) => (
-                <KeyValue key={domain.id} label={domain.name}>
-                  {Math.round(domain.weight * 100)}% of {SECTION_LABEL[domain.section]}
-                </KeyValue>
-              ))}
-            </div>
-          </div>
+              ) : null}
+              <form action={billingPortalAction}>
+                <button type="submit" className={buttonClass("secondary", "sm")}>
+                  Manage billing, change plan or cancel
+                </button>
+              </form>
+            </>
+          ) : entitlements.plus ? null : (
+            <Link href="/pricing" className={buttonClass("primary", "sm")}>
+              Upgrade to {PLAN_NAME.paid}
+            </Link>
+          )}
         </CardBody>
       </Card>
 
       <Card>
         <CardHeader>
           <div>
-            <CardTitle>This instance</CardTitle>
+            <CardTitle>Account</CardTitle>
           </div>
         </CardHeader>
         <CardBody className="pt-3">
           <KeyValue label="Signed in as">{user.email}</KeyValue>
-          <KeyValue label="Questions in bank">{questions}</KeyValue>
-          <KeyValue label="Attempts recorded">{attempts}</KeyValue>
-          <KeyValue label="Role">{user.role}</KeyValue>
+          <KeyValue label="Questions answered">{attempts}</KeyValue>
+          {user.role === "admin" ? (
+            <Link href="/admin/import" className={`${buttonClass("ghost", "sm")} mt-2`}>
+              Import questions (admin)
+            </Link>
+          ) : null}
         </CardBody>
       </Card>
     </div>

@@ -85,7 +85,7 @@ export function SettingsForm({
           </CardHeader>
           <CardBody className="space-y-3 pt-3">
             <div className="space-y-1.5">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">Display name</Label>
               <Input id="name" name="name" defaultValue={name ?? ""} placeholder="Your name" />
             </div>
             <div className="space-y-1.5">
@@ -291,7 +291,7 @@ export function SettingsForm({
           {exporting ? "Preparing..." : "Export all my data"}
         </Button>
         <span className="text-[11px] text-text-subtle">
-          The export is a JSON file containing everything this instance holds about you.
+          The export is a JSON file containing everything we hold about you.
         </span>
       </div>
     </form>

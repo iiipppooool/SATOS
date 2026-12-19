@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui";
 
 /**
- * The formula reference the digital SAT provides on every Maths question.
+ * The formula reference the digital SAT provides on every Math question.
  *
  * It is included because practising without it trains the wrong habit: on the
  * real test you do not need to recall these, and students who memorise them
@@ -76,14 +76,14 @@ export function ReferenceSheet({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Maths reference sheet"
+        aria-label="Math reference sheet"
         className="w-full max-w-3xl rounded-[var(--radius-card)] border bg-bg-elevated shadow-[var(--shadow-popover)]"
       >
         <div className="flex items-center justify-between border-b px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold tracking-tight">Reference</h2>
             <p className="mt-0.5 text-[11px] text-text-muted">
-              The real test gives you the first three groups on every Maths question. The fourth is
+              The real test gives you the first three groups on every Math question. The fourth is
               not provided, so it does need to be in your head.
             </p>
           </div>

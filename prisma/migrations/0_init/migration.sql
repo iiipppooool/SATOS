@@ -372,6 +372,83 @@ CREATE TABLE "ImportBatch" (
     CONSTRAINT "ImportBatch_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- CreateTable
+CREATE TABLE "Subscription" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "stripeCustomerId" TEXT NOT NULL,
+    "stripeSubscriptionId" TEXT,
+    "priceId" TEXT,
+    "status" TEXT NOT NULL DEFAULT 'none',
+    "currentPeriodEnd" DATETIME,
+    "cancelAtPeriodEnd" BOOLEAN NOT NULL DEFAULT false,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "Subscription_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "VocabCard" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "wordId" TEXT NOT NULL,
+    "intervalDays" REAL NOT NULL DEFAULT 0,
+    "easeFactor" REAL NOT NULL DEFAULT 2.5,
+    "repetitions" INTEGER NOT NULL DEFAULT 0,
+    "lapses" INTEGER NOT NULL DEFAULT 0,
+    "dueAt" DATETIME NOT NULL,
+    "lastGrade" INTEGER,
+    "reviewedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "VocabCard_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "BlitzRoom" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "code" TEXT NOT NULL,
+    "kind" TEXT NOT NULL DEFAULT 'solo',
+    "hostId" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'lobby',
+    "questionIds" TEXT NOT NULL,
+    "durationSec" INTEGER NOT NULL DEFAULT 300,
+    "startedAt" DATETIME,
+    "endsAt" DATETIME,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "BlitzRoom_hostId_fkey" FOREIGN KEY ("hostId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "BlitzPlayer" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "roomId" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "score" INTEGER NOT NULL DEFAULT 0,
+    "answered" INTEGER NOT NULL DEFAULT 0,
+    "correct" INTEGER NOT NULL DEFAULT 0,
+    "streak" INTEGER NOT NULL DEFAULT 0,
+    "bestStreak" INTEGER NOT NULL DEFAULT 0,
+    "lives" INTEGER NOT NULL DEFAULT 3,
+    "currentIndex" INTEGER NOT NULL DEFAULT 0,
+    "questionStartedAt" DATETIME,
+    "finishedAt" DATETIME,
+    "lastSeenAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "joinedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "BlitzPlayer_roomId_fkey" FOREIGN KEY ("roomId") REFERENCES "BlitzRoom" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "BlitzPlayer_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "DailyAnswer" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "userId" TEXT NOT NULL,
+    "day" TEXT NOT NULL,
+    "questionId" TEXT NOT NULL,
+    "correct" BOOLEAN NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "DailyAnswer_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
@@ -503,4 +580,40 @@ CREATE INDEX "ScoreSnapshot_userId_takenAt_idx" ON "ScoreSnapshot"("userId", "ta
 
 -- CreateIndex
 CREATE INDEX "ImportBatch_userId_createdAt_idx" ON "ImportBatch"("userId", "createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Subscription_userId_key" ON "Subscription"("userId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Subscription_stripeCustomerId_key" ON "Subscription"("stripeCustomerId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Subscription_stripeSubscriptionId_key" ON "Subscription"("stripeSubscriptionId");
+
+-- CreateIndex
+CREATE INDEX "VocabCard_userId_dueAt_idx" ON "VocabCard"("userId", "dueAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "VocabCard_userId_wordId_key" ON "VocabCard"("userId", "wordId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BlitzRoom_code_key" ON "BlitzRoom"("code");
+
+-- CreateIndex
+CREATE INDEX "BlitzRoom_status_createdAt_idx" ON "BlitzRoom"("status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "BlitzPlayer_userId_finishedAt_idx" ON "BlitzPlayer"("userId", "finishedAt");
+
+-- CreateIndex
+CREATE INDEX "BlitzPlayer_finishedAt_score_idx" ON "BlitzPlayer"("finishedAt", "score");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "BlitzPlayer_roomId_userId_key" ON "BlitzPlayer"("roomId", "userId");
+
+-- CreateIndex
+CREATE INDEX "DailyAnswer_userId_createdAt_idx" ON "DailyAnswer"("userId", "createdAt");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "DailyAnswer_userId_day_key" ON "DailyAnswer"("userId", "day");
 

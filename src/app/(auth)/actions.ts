@@ -3,9 +3,11 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
+import { safeNext } from "@/lib/safe-next";
 import {
   endSession,
   hashPassword,
+  isAdminEmail,
   signupAllowed,
   startSession,
   verifyPassword,
@@ -48,13 +50,22 @@ export async function loginAction(
   const valid = await verifyPassword(parsed.data.password, user.passwordHash);
   if (!valid) return genericError;
 
+  // Keep the admin role in step with ADMIN_EMAILS, in both directions.
+  const role = isAdminEmail(user.email) ? "admin" : "student";
+  if (role !== user.role) await prisma.user.update({ where: { id: user.id }, data: { role } });
+
   await startSession({ userId: user.id, email: user.email });
-  redirect("/dashboard");
+  redirect(safeNext(formData.get("next")));
 }
 
 const SignupSchema = z
   .object({
-    name: z.string().trim().max(80).optional(),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Choose a display name of at least 2 characters.")
+      .max(24, "Keep your display name to 24 characters.")
+      .regex(/^[\p{L}\p{N} _.-]+$/u, "Use letters, numbers, spaces, dots, dashes or underscores."),
     email: z
       .string()
       .trim()
@@ -73,11 +84,11 @@ export async function signupAction(
   formData: FormData,
 ): Promise<AuthState> {
   if (!(await signupAllowed())) {
-    return { error: "Signup is closed. An account already exists on this instance." };
+    return { error: "Signups are closed right now." };
   }
 
   const parsed = SignupSchema.safeParse({
-    name: formData.get("name") || undefined,
+    name: formData.get("name") ?? "",
     email: formData.get("email"),
     password: formData.get("password"),
     confirm: formData.get("confirm"),
@@ -94,9 +105,9 @@ export async function signupAction(
   const user = await prisma.user.create({
     data: {
       email,
-      name: parsed.data.name ?? null,
+      name: parsed.data.name,
       passwordHash: await hashPassword(parsed.data.password),
-      role: "admin",
+      role: isAdminEmail(email) ? "admin" : "student",
       settings: { create: {} },
     },
   });
@@ -119,10 +130,10 @@ export async function signupAction(
   });
 
   await startSession({ userId: user.id, email: user.email });
-  redirect("/dashboard");
+  redirect(safeNext(formData.get("next")));
 }
 
 export async function logoutAction(): Promise<void> {
   await endSession();
-  redirect("/login");
+  redirect("/");
 }

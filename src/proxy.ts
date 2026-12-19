@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifySessionToken } from "@/lib/session-edge";
-
-const PUBLIC_PATHS = ["/login", "/signup"];
+import { isPublicPath } from "@/lib/public-paths";
 
 /**
  * Edge gate on the authenticated area. Named `proxy` and living in proxy.ts,
@@ -14,7 +13,7 @@ const PUBLIC_PATHS = ["/login", "/signup"];
 export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (PUBLIC_PATHS.some((path) => pathname.startsWith(path))) {
+  if (isPublicPath(pathname)) {
     return NextResponse.next();
   }
 
@@ -22,9 +21,14 @@ export default async function proxy(request: NextRequest) {
   const session = token ? await verifySessionToken(token) : null;
 
   if (!session) {
+    // An API caller wants a status code, not the login page's HTML.
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Sign in first." }, { status: 401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    url.searchParams.set("next", pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 
@@ -34,8 +38,7 @@ export default async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Everything except Next internals, static assets and the API health
-     * route. The root path is handled by its own page, which redirects.
+     * Everything except Next internals and static assets.
      */
     "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],

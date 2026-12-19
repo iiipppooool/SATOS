@@ -10,12 +10,12 @@ export type Section = z.infer<typeof Section>;
 
 export const SECTION_LABEL: Record<Section, string> = {
   reading_writing: "Reading and Writing",
-  math: "Maths",
+  math: "Math",
 };
 
 export const SECTION_SHORT: Record<Section, string> = {
   reading_writing: "R&W",
-  math: "Maths",
+  math: "Math",
 };
 
 export const QuestionFormat = z.enum(["mcq", "spr"]);
@@ -36,7 +36,7 @@ export const QuestionSource = z.enum([
 export type QuestionSource = z.infer<typeof QuestionSource>;
 
 export const SOURCE_LABEL: Record<QuestionSource, string> = {
-  original_authored: "Authored for SAT OS",
+  original_authored: "Original question",
   official_practice: "Official practice material",
   user_imported: "Imported by you",
   ai_generated: "AI generated",

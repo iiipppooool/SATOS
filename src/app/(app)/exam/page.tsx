@@ -4,7 +4,11 @@ import { prisma } from "@/lib/db";
 import { EXAM_BLUEPRINT, SECTION_BREAK_SEC, operationalCount } from "@/lib/domain/taxonomy";
 import { moduleLabel, sprShareNote } from "@/lib/exam-service";
 import { ExamLauncher } from "./launcher";
-import { abandonExamAction } from "./actions";
+import { abandonExamAction, startFormAction } from "./actions";
+import { getCatalog } from "@/lib/catalog";
+import { getEntitlements } from "@/lib/billing";
+import { canStartForm, formFromConfig } from "@/lib/domain/forms";
+import { Lock } from "lucide-react";
 import {
   Badge,
   Card,
@@ -14,17 +18,16 @@ import {
   KeyValue,
   Notice,
   SectionHeading,
-  Stat,
   buttonClass,
 } from "@/components/ui";
 
-export const metadata = { title: "Exam Simulator" };
+export const metadata = { title: "Practice tests" };
 export const dynamic = "force-dynamic";
 
 export default async function ExamPage() {
   const user = await requireUser();
 
-  const [open, history, questionCounts] = await Promise.all([
+  const [open, history, catalog, entitlements, formRuns] = await Promise.all([
     prisma.examAttempt.findFirst({
       where: { userId: user.id, finishedAt: null, abandoned: false },
       select: { id: true, label: true, startedAt: true },
@@ -35,19 +38,25 @@ export default async function ExamPage() {
       take: 10,
       include: { modules: { orderBy: { order: "asc" } } },
     }),
-    prisma.question.groupBy({
-      by: ["section"],
-      where: { active: true },
-      _count: { _all: true },
+    getCatalog(),
+    getEntitlements(user.id),
+    prisma.examAttempt.findMany({
+      where: { userId: user.id, abandoned: false },
+      select: { total: true, finishedAt: true, session: { select: { config: true } } },
     }),
   ]);
 
-  const rwAvailable = questionCounts.find((c) => c.section === "reading_writing")?._count._all ?? 0;
-  const mathAvailable = questionCounts.find((c) => c.section === "math")?._count._all ?? 0;
+  // Best finished total per numbered test, and which test is in progress.
+  const bestByForm = new Map<number, number>();
+  let openForm: number | null = null;
+  for (const run of formRuns) {
+    const form = formFromConfig(run.session?.config)?.form;
+    if (!form) continue;
+    if (!run.finishedAt) openForm = form;
+    else if (run.total !== null) bestByForm.set(form, Math.max(bestByForm.get(form) ?? 0, run.total));
+  }
 
-  const rwNeeded = 54;
-  const mathNeeded = 44;
-  const thinBank = rwAvailable < rwNeeded || mathAvailable < mathNeeded;
+  const forms = Array.from({ length: catalog.practiceTests }, (_, i) => i + 1);
 
   const best = history.reduce<number | null>(
     (max, exam) => (exam.total !== null && (max === null || exam.total > max) ? exam.total : max),
@@ -57,8 +66,8 @@ export default async function ExamPage() {
   return (
     <div className="space-y-6">
       <SectionHeading
-        title="Digital SAT Exam Simulator"
-        description="A faithful rehearsal of the real format: two Reading and Writing modules, two Maths modules, and the multistage routing that decides which second module you see. Most prep tools give you a linear mock, which does not prepare you for the moment the second module gets harder."
+        title="Practice tests"
+        description="Full-length Digital SAT practice: two Reading and Writing modules, two Math modules, real timing, and the routing that decides whether your second module is the easier or the harder one. Each numbered test is the same set of questions for everyone, so your scores are comparable."
       />
 
       {open ? (
@@ -91,66 +100,78 @@ export default async function ExamPage() {
         </Card>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardBody>
-            <Stat
-              label="Exams completed"
-              value={history.length}
-              sub={history.length === 0 ? "None yet" : "Full and partial"}
-            />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <Stat
-              label="Best simulated total"
-              tone="accent"
-              value={best ?? "--"}
-              sub="Simulator estimate, not equated"
-            />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <Stat
-              label="R&W questions available"
-              tone={rwAvailable < rwNeeded ? "warning" : "neutral"}
-              value={rwAvailable}
-              sub={`${rwNeeded} needed for a full section`}
-            />
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody>
-            <Stat
-              label="Maths questions available"
-              tone={mathAvailable < mathNeeded ? "warning" : "neutral"}
-              value={mathAvailable}
-              sub={`${mathNeeded} needed for a full section`}
-            />
-          </CardBody>
-        </Card>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {forms.map((form) => {
+          const allowed = canStartForm(form, entitlements.practiceTests);
+          const bestTotal = bestByForm.get(form);
+          return (
+            <Card key={form} className={openForm === form ? "border-accent" : undefined}>
+              <CardBody className="flex h-full flex-col gap-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-semibold text-text-base">Practice Test {form}</p>
+                    <p className="mt-0.5 text-[11px] text-text-subtle">
+                      Both sections · 98 questions · 2 h 14 min
+                    </p>
+                  </div>
+                  {!allowed ? (
+                    <Badge tone="accent">
+                      <Lock className="h-3 w-3" /> Plus
+                    </Badge>
+                  ) : openForm === form ? (
+                    <Badge tone="warning">In progress</Badge>
+                  ) : bestTotal ? (
+                    <Badge tone="correct">Best {bestTotal}</Badge>
+                  ) : (
+                    <Badge>Not started</Badge>
+                  )}
+                </div>
+                <div className="mt-auto">
+                  {!allowed ? (
+                    <Link href="/pricing?from=tests" className={buttonClass("secondary", "sm")}>
+                      Unlock with Plus
+                    </Link>
+                  ) : (
+                    <form action={startFormAction.bind(null, form)}>
+                      <button
+                        type="submit"
+                        disabled={Boolean(open) && openForm !== form}
+                        className={buttonClass("primary", "sm")}
+                      >
+                        {openForm === form ? "Resume" : bestTotal ? "Retake" : "Start test"}
+                      </button>
+                    </form>
+                  )}
+                </div>
+              </CardBody>
+            </Card>
+          );
+        })}
       </div>
 
-      {thinBank ? (
-        <Notice tone="warning">
-          <span className="font-medium">The bank is too small for a full-length exam.</span> A
-          real sitting needs 54 Reading and Writing questions and 44 Maths questions, and this
-          instance has {rwAvailable} and {mathAvailable}. The simulator will still run, but
-          modules will be short and some questions will repeat across modules. Import more
-          material in the Question Bank for a realistic rehearsal, or run a single section
-          instead.
-        </Notice>
-      ) : null}
+      <p className="text-[11px] leading-relaxed text-text-subtle">
+        Best simulated total so far: {best ?? "none yet"}. New tests are added automatically as the
+        question bank grows. Scores are estimates; see below for why.
+      </p>
 
-      <ExamLauncher hasOpenExam={Boolean(open)} />
+      {entitlements.plus ? (
+        <ExamLauncher hasOpenExam={Boolean(open)} />
+      ) : (
+        <Notice tone="accent">
+          <span className="font-medium">Section tests are part of Plus.</span> Take a single
+          Reading and Writing or Math section, or one 32-minute module, whenever you have less
+          time.{" "}
+          <Link href="/pricing?from=tests" className="underline">
+            See Plus
+          </Link>
+        </Notice>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <div>
-              <CardTitle>What the simulator reproduces</CardTitle>
+              <CardTitle>What these tests reproduce</CardTitle>
             </div>
           </CardHeader>
           <CardBody className="pt-3">
@@ -163,7 +184,7 @@ export default async function ExamPage() {
               {Math.round(SECTION_BREAK_SEC / 60)} minutes
             </KeyValue>
             <KeyValue label="Scored questions">
-              {operationalCount("reading_writing")} R&W, {operationalCount("math")} Maths
+              {operationalCount("reading_writing")} R&W, {operationalCount("math")} Math
             </KeyValue>
             <p className="mt-3 text-[11px] leading-relaxed text-text-subtle">
               {sprShareNote()} Module two&apos;s difficulty is chosen from your performance on

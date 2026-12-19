@@ -4,9 +4,11 @@ import { DOMAINS } from "@/lib/domain/taxonomy";
 import { getActivitySummary, getWeaknesses } from "@/lib/queries";
 import { SECTION_LABEL } from "@/lib/domain/enums";
 import { PracticeBuilder } from "./builder";
-import { Card, CardBody, CardHeader, CardTitle, SectionHeading } from "@/components/ui";
+import Link from "next/link";
+import { Card, CardBody, CardHeader, CardTitle, Notice, SectionHeading } from "@/components/ui";
+import { bankRemaining } from "@/lib/usage";
 
-export const metadata = { title: "Practice" };
+export const metadata = { title: "Question bank" };
 export const dynamic = "force-dynamic";
 
 export default async function PracticePage({
@@ -17,7 +19,7 @@ export default async function PracticePage({
   const user = await requireUser();
   const params = await searchParams;
 
-  const [counts, activity, weaknesses, recent] = await Promise.all([
+  const [counts, activity, weaknesses, recent, remaining] = await Promise.all([
     prisma.question.groupBy({
       by: ["skillId"],
       where: { active: true },
@@ -39,6 +41,7 @@ export default async function PracticePage({
         totalTimeMs: true,
       },
     }),
+    bankRemaining(user.id),
   ]);
 
   const countBySkill = new Map(counts.map((row) => [row.skillId, row._count._all]));
@@ -59,9 +62,20 @@ export default async function PracticePage({
   return (
     <div className="space-y-6">
       <SectionHeading
-        title="Practice"
-        description="Build a session from any combination of section, skill and difficulty. Questions are chosen adaptively: due review items first, then the skills with the most points on the table, pitched just above your current level and interleaved so you have to identify each question before solving it."
+        title="Question bank"
+        description="Build a session from any combination of section, skill and difficulty. Questions you got wrong come back for review, then the skills where you have the most points to gain, pitched just above your current level."
       />
+
+      {remaining !== null ? (
+        <Notice tone={remaining === 0 ? "warning" : "accent"}>
+          {remaining === 0
+            ? "You've used today's free questions. They reset at midnight UTC."
+            : `${remaining} free ${remaining === 1 ? "question" : "questions"} left today.`}{" "}
+          <Link href="/pricing?from=bank" className="underline">
+            Plus has no limit.
+          </Link>
+        </Notice>
+      ) : null}
 
       <PracticeBuilder
         skillGroups={skillGroups}

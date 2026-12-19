@@ -100,10 +100,10 @@ export function ExamReview({
         </div>
         <div className="flex gap-2">
           <Link href="/exam" className={buttonClass("secondary")}>
-            Back to simulator
+            All practice tests
           </Link>
-          <Link href="/errors" className={buttonClass("primary")}>
-            Work through the errors
+          <Link href="/tutor" className={buttonClass("primary")}>
+            Ask the tutor about a mistake
           </Link>
         </div>
       </div>
@@ -138,7 +138,7 @@ export function ExamReview({
             <Card>
               <CardBody>
                 <Stat
-                  label="Maths"
+                  label="Math"
                   value={exam.mathScaled ?? "--"}
                   sub={exam.mathRaw !== null ? `${exam.mathRaw} raw marks` : "Not attempted"}
                 />

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { getCurrentUser } from "@/lib/auth";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 const inter = Inter({
@@ -17,12 +18,11 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "SAT OS",
-    template: "%s | SAT OS",
+    default: `${BRAND.name}: Digital SAT practice tests and question bank`,
+    template: `%s | ${BRAND.name}`,
   },
-  description:
-    "A private SAT preparation platform built around pattern recognition, spaced repetition and honest score estimation.",
-  robots: { index: false, follow: false },
+  description: BRAND.tagline,
+  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
 };
 
 export const viewport: Viewport = {
@@ -48,7 +48,7 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en-GB" data-theme={theme} suppressHydrationWarning>
+    <html lang="en" data-theme={theme} suppressHydrationWarning>
       <body className={`${inter.variable} ${mono.variable} antialiased`}>{children}</body>
     </html>
   );

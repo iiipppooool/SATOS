@@ -116,8 +116,8 @@ export default async function SummaryPage({
           <Link href="/practice" className={buttonClass("primary")}>
             Practise again
           </Link>
-          <Link href="/errors" className={buttonClass("secondary")}>
-            Error log
+          <Link href="/blitz" className={buttonClass("secondary")}>
+            Play Blitz
           </Link>
         </div>
       </div>
@@ -239,10 +239,6 @@ export default async function SummaryPage({
                 </p>
               </div>
             ))}
-            <Link href="/analytics" className={buttonClass("ghost", "sm")}>
-              Full pacing report
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           </CardBody>
         </Card>
       ) : null}

@@ -187,7 +187,7 @@ export function PracticeBuilder({
                 >
                   <option value="both">Both sections</option>
                   <option value="reading_writing">Reading and Writing</option>
-                  <option value="math">Maths</option>
+                  <option value="math">Math</option>
                 </Select>
               </div>
 

@@ -11,6 +11,9 @@ import {
   getWeaknesses,
 } from "@/lib/queries";
 import { DOMAINS } from "@/lib/domain/taxonomy";
+import { dailyStreak } from "@/lib/daily";
+import { utcDay } from "@/lib/domain/entitlements";
+import { bankRemaining } from "@/lib/usage";
 import { gapToTarget } from "@/lib/domain/scoring";
 import { PLAN_FOCUS_LABEL, SECTION_LABEL, type PlanFocus } from "@/lib/domain/enums";
 import {
@@ -32,7 +35,7 @@ import {
   buttonClass,
 } from "@/components/ui";
 
-export const metadata = { title: "Command Centre" };
+export const metadata = { title: "Home" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
@@ -73,6 +76,21 @@ export default async function DashboardPage() {
     };
   });
 
+  const today = utcDay(new Date());
+  const [streak, dailyDone, vocabDue, blitzBest, bankLeft] = await Promise.all([
+    dailyStreak(user.id, today),
+    prisma.dailyAnswer
+      .findUnique({ where: { userId_day: { userId: user.id, day: today } }, select: { id: true } })
+      .then(Boolean),
+    prisma.vocabCard.count({ where: { userId: user.id, dueAt: { lte: new Date() } } }),
+    prisma.blitzPlayer.findFirst({
+      where: { userId: user.id, finishedAt: { not: null } },
+      orderBy: { score: "desc" },
+      select: { score: true },
+    }),
+    bankRemaining(user.id),
+  ]);
+
   const days = daysUntil(user.settings.testDate);
   const gap = estimate.reliable ? gapToTarget(estimate.total, user.settings.targetScore) : null;
   const topWeaknesses = weaknesses.filter((w) => w.expectedGain > 0).slice(0, 4);
@@ -83,12 +101,12 @@ export default async function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">
-            {user.name ? `Afternoon, ${user.name.split(" ")[0]}` : "Command Centre"}
+            {user.name ? `Welcome back, ${user.name.split(" ")[0]}` : "Welcome back"}
           </h1>
           <p className="mt-1 text-xs text-text-muted">
             {activity.totalAttempts === 0
-              ? "Nothing logged yet. Start a drill and the dashboard fills in."
-              : `${activity.totalAttempts} questions answered on this instance.`}
+              ? "Nothing logged yet. Take Practice Test 1 for a baseline, and this page fills in."
+              : `${activity.totalAttempts} questions answered so far.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -102,6 +120,41 @@ export default async function DashboardPage() {
             </Link>
           ) : null}
         </div>
+      </div>
+
+      {/* ------------------------------------------------------ quick tiles */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            href: "/daily",
+            title: dailyDone ? "Daily question done" : "Daily question",
+            sub: `Streak: ${streak} ${streak === 1 ? "day" : "days"}`,
+          },
+          {
+            href: "/vocabulary",
+            title: "Vocabulary",
+            sub: vocabDue > 0 ? `${vocabDue} ${vocabDue === 1 ? "word" : "words"} due` : "Nothing due",
+          },
+          {
+            href: "/blitz",
+            title: "Blitz",
+            sub: blitzBest ? `Best: ${blitzBest.score.toLocaleString("en-US")}` : "Play your first round",
+          },
+          {
+            href: "/practice",
+            title: "Question bank",
+            sub: bankLeft === null ? "Unlimited" : `${bankLeft} free questions left today`,
+          },
+        ].map((tile) => (
+          <Link
+            key={tile.href}
+            href={tile.href}
+            className="rounded-[var(--radius-card)] border bg-surface px-4 py-3 transition-colors hover:bg-surface-hover"
+          >
+            <p className="text-xs font-medium text-text-base">{tile.title}</p>
+            <p className="mt-0.5 text-[11px] text-text-subtle">{tile.sub}</p>
+          </Link>
+        ))}
       </div>
 
       {/* ---------------------------------------------------- headline row */}
@@ -330,8 +383,8 @@ export default async function DashboardPage() {
               rare one.
             </p>
           </div>
-          <Link href="/weaknesses" className={buttonClass("ghost", "sm")}>
-            All weaknesses
+          <Link href="/practice?mode=weakness" className={buttonClass("ghost", "sm")}>
+            Drill your weak skills
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </CardHeader>

@@ -152,10 +152,25 @@ describe("scoreExam", () => {
     expect(score.total).toBe(1600);
   });
 
-  it("scores the same raw total higher on the hard route", () => {
+  it("never scores the same raw total lower on the hard route", () => {
     const easy = scoreExam(full(18, 18, 15, 15, "easy"));
     const hard = scoreExam(full(18, 18, 15, 15, "hard"));
+    expect(hard.rwScaled!).toBeGreaterThanOrEqual(easy.rwScaled!);
+  });
+
+  it("only lets the hard route climb above the easy-route ceiling", () => {
+    const easy = scoreExam(full(26, 26, 21, 21, "easy"));
+    const hard = scoreExam(full(26, 26, 21, 21, "hard"));
+    expect(easy.rwScaled).toBe(650);
     expect(hard.rwScaled!).toBeGreaterThan(easy.rwScaled!);
+  });
+
+  it("does not add a bonus on top of the raw conversion for the hard route", () => {
+    const hard = scoreExam(full(20, 20, 16, 16, "hard"));
+    const routingOnly = scoreExam([
+      { slot: "rw1", section: "reading_writing", tier: "routing", rawCorrect: 40, questionCount: 54 },
+    ]);
+    expect(hard.rwScaled).toBe(routingOnly.rwScaled);
   });
 
   it("sums the raw marks across both modules", () => {

@@ -12,13 +12,13 @@ import type { QuestionView, QuestionReveal } from "../question-view";
  * where consistency matters more than speed.
  */
 
-export const TUTOR_SYSTEM_PROMPT = `You are an SAT tutor inside a private study platform called SAT OS. You are helping one student who is aiming for a 1550 or above on the digital SAT.
+export const TUTOR_SYSTEM_PROMPT = `You are an SAT tutor inside a Digital SAT practice platform. You are helping one student at a time, most of whom are high-school students preparing for the test.
 
 How to answer:
 - Be concise and concrete. Lead with the answer or the method, then the reasoning.
 - Teach the fastest method that is still reliable under time pressure. If a shortcut only works in special cases, say exactly when it fails.
 - When the student got something wrong, identify the specific misstep rather than re-explaining the whole topic.
-- Use British spelling.
+- Use American spelling, since the SAT is a US test.
 - Write plainly. No motivational filler, no praise, no emoji.
 - Mathematics should be written in plain text that reads cleanly without a renderer: write x^2, sqrt(5), 3/4 and so on.
 
@@ -30,7 +30,7 @@ Hard rules you must not break:
 
 function describeQuestion(question: QuestionView, reveal?: QuestionReveal | null): string {
   const lines: string[] = [];
-  lines.push(`Section: ${question.section === "math" ? "Maths" : "Reading and Writing"}`);
+  lines.push(`Section: ${question.section === "math" ? "Math" : "Reading and Writing"}`);
   lines.push(`Skill: ${question.skillName} (${question.domainName})`);
   lines.push(`Authored difficulty: ${question.difficulty} of 5`);
   if (question.pattern.patternName) lines.push(`Pattern: ${question.pattern.patternName}`);

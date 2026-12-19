@@ -82,8 +82,8 @@ async function seedQuestion(question: SeedQuestion) {
     // Every seeded item is authored for this platform. Nothing here is, or is
     // presented as, a College Board question.
     source: "original_authored",
-    sourceRef: "SAT OS authored practice bank",
-    licenceNote: "Written for SAT OS. Free to use within this instance.",
+    sourceRef: "Original practice bank",
+    licenceNote: "Original questions written for this product.",
     verified: true,
     restrictedText: false,
     active: true,
@@ -173,7 +173,7 @@ async function seedOwner() {
 }
 
 async function main() {
-  console.log("Seeding SAT OS...");
+  console.log("Seeding...");
   await seedTaxonomy();
   await seedQuestions();
   await seedOwner();

@@ -7,7 +7,13 @@ import { prisma } from "@/lib/db";
 import { AiProvider, Theme } from "@/lib/domain/enums";
 
 const SettingsSchema = z.object({
-  name: z.string().trim().max(80).optional(),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Choose a display name of at least 2 characters.")
+    .max(24, "Keep your display name to 24 characters.")
+    .regex(/^[\p{L}\p{N} _.-]+$/u, "Use letters, numbers, spaces, dots, dashes or underscores.")
+    .optional(),
   theme: Theme,
   targetScore: z.coerce.number().int().min(400).max(1600),
   testDate: z.string().optional(),
@@ -125,7 +131,7 @@ export async function exportDataAction(): Promise<string> {
     {
       exportedAt: new Date().toISOString(),
       format: "sat-os-export-v1",
-      note: "Your complete data from this SAT OS instance. Passwords are not included.",
+      note: "Your complete data from your account. Passwords are not included.",
       profile: profile
         ? { email: profile.email, name: profile.name, createdAt: profile.createdAt, settings: profile.settings }
         : null,

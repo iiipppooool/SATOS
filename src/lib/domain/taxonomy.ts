@@ -125,7 +125,7 @@ export const DOMAINS: DomainSeed[] = [
     ],
   },
 
-  // --- Maths --------------------------------------------------------------
+  // --- Math --------------------------------------------------------------
   {
     id: "algebra",
     section: "math",
@@ -280,10 +280,10 @@ export const EXAM_BLUEPRINT: ModuleBlueprint[] = [
   { slot: "math2", section: "math", questionCount: 22, pretestCount: 2, durationSec: 35 * 60, order: 3 },
 ];
 
-/** A 10-minute break falls between the Reading and Writing and Maths sections. */
+/** A 10-minute break falls between the Reading and Writing and Math sections. */
 export const SECTION_BREAK_SEC = 10 * 60;
 
-/** Roughly a quarter of Maths questions are type-in rather than multiple choice. */
+/** Roughly a quarter of Math questions are type-in rather than multiple choice. */
 export const MATH_SPR_SHARE = 0.25;
 
 export const SCALED_MIN = 200;

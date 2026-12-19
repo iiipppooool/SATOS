@@ -12,6 +12,14 @@ import {
 } from "./domain/exam";
 import { MATH_SPR_SHARE } from "./domain/taxonomy";
 import { recordAttempt } from "./practice";
+import {
+  formFromConfig,
+  homeForm,
+  moduleSeed,
+  mulberry32,
+  shuffleWith,
+  type FormRef,
+} from "./domain/forms";
 import type { ExamShape, ModuleTier, Section } from "./domain/enums";
 
 /**
@@ -26,10 +34,13 @@ import type { ExamShape, ModuleTier, Section } from "./domain/enums";
 async function pickQuestionsForModule(
   plan: ExamPlanModule,
   excludeIds: Set<string>,
+  form?: FormRef,
 ): Promise<{ ids: string[]; shortfall: number }> {
   const pool = await prisma.question.findMany({
     where: { active: true, section: plan.section },
     select: { id: true, difficulty: true, format: true },
+    // A stable order is what makes a seeded form reproducible.
+    orderBy: { id: "asc" },
   });
 
   const available = pool.filter((q) => !excludeIds.has(q.id));
@@ -39,7 +50,21 @@ async function pickQuestionsForModule(
     list.push(question.id);
     byDifficulty.set(question.difficulty, list);
   }
-  for (const list of byDifficulty.values()) shuffle(list);
+
+  if (form) {
+    // Seeded: shuffle, then move this form's own questions to the end of each
+    // list, because take() pops from the end. Borrowed questions are used
+    // only once the form's own slice is exhausted.
+    const random = mulberry32(moduleSeed(form.form, plan.slot, plan.tier));
+    for (const [band, list] of byDifficulty) {
+      shuffleWith(list, random);
+      const own = list.filter((id) => homeForm(id, form.formCount) === form.form);
+      const borrowed = list.filter((id) => homeForm(id, form.formCount) !== form.form);
+      byDifficulty.set(band, [...borrowed, ...own]);
+    }
+  } else {
+    for (const list of byDifficulty.values()) shuffle(list);
+  }
 
   const chosen: string[] = [];
   const take = (band: number): string | null => {
@@ -79,13 +104,14 @@ export async function startExam(
   userId: string,
   shape: ExamShape,
   label?: string,
+  form?: FormRef,
 ): Promise<StartExamResult> {
   const session = await prisma.practiceSession.create({
     data: {
       userId,
       kind: "exam",
       label: label ?? "Practice exam",
-      config: JSON.stringify({ shape }),
+      config: JSON.stringify({ shape, ...(form ? { form } : {}) }),
     },
   });
 
@@ -105,7 +131,7 @@ export async function startExam(
   const shortfalls: Array<{ slot: string; missing: number }> = [];
 
   for (const plan of firstModules) {
-    const { ids, shortfall } = await pickQuestionsForModule(plan, used);
+    const { ids, shortfall } = await pickQuestionsForModule(plan, used, form);
     ids.forEach((id) => used.add(id));
     if (shortfall > 0) shortfalls.push({ slot: plan.slot, missing: shortfall });
 
@@ -161,7 +187,7 @@ export async function buildSecondModule(
   });
   const used = new Set(usedRows.map((row) => row.questionId));
 
-  const { ids } = await pickQuestionsForModule(plan, used);
+  const { ids } = await pickQuestionsForModule(plan, used, await formForExam(examId));
 
   await prisma.examModule.create({
     data: {
@@ -176,6 +202,15 @@ export async function buildSecondModule(
   });
 
   return tier;
+}
+
+/** The form a seeded exam was started from, if any. */
+async function formForExam(examId: string): Promise<FormRef | undefined> {
+  const exam = await prisma.examAttempt.findUnique({
+    where: { id: examId },
+    select: { session: { select: { config: true } } },
+  });
+  return formFromConfig(exam?.session?.config) ?? undefined;
 }
 
 /** Grade one module, then build the next one if this was a routing module. */
@@ -307,7 +342,7 @@ export async function finishExam(examId: string, userId: string) {
 }
 
 export function sprShareNote(): string {
-  return `About ${Math.round(MATH_SPR_SHARE * 100)}% of Maths questions on the real test are type-in rather than multiple choice.`;
+  return `About ${Math.round(MATH_SPR_SHARE * 100)}% of Math questions on the real test are type-in rather than multiple choice.`;
 }
 
 export function moduleLabel(slot: string): string {
@@ -317,9 +352,9 @@ export function moduleLabel(slot: string): string {
     case "rw2":
       return "Reading and Writing, Module 2";
     case "math1":
-      return "Maths, Module 1";
+      return "Math, Module 1";
     case "math2":
-      return "Maths, Module 2";
+      return "Math, Module 2";
     default:
       return slot;
   }

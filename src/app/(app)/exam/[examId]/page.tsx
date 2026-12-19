@@ -115,11 +115,11 @@ export default async function ExamRunPage({
             This module could not be filled from the question bank.
           </p>
           <p className="text-xs text-text-muted">
-            There were not enough active questions in this section. Import more material, then
-            start a fresh exam.
+            There were not enough active questions in this section to build it. Abandon this test
+            and try a different one.
           </p>
-          <Link href="/bank/import" className={buttonClass("primary", "sm")}>
-            Import questions
+          <Link href="/exam" className={buttonClass("primary", "sm")}>
+            Back to practice tests
           </Link>
         </CardBody>
       </Card>

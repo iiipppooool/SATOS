@@ -4,34 +4,30 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
-  AlertTriangle,
-  BarChart3,
+  BookOpen,
   CalendarDays,
   Clock,
-  Crosshair,
+  Crown,
   Gauge,
   Library,
   Menu,
   Settings,
   Sparkles,
-  Target,
+  Swords,
   X,
-  Zap,
   LogOut,
 } from "lucide-react";
 import { NAV } from "@/lib/nav";
 import { cn } from "@/lib/cn";
 import { logoutAction } from "@/app/(auth)/actions";
+import { Logo } from "@/components/logo";
 
 const ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   gauge: Gauge,
-  chart: BarChart3,
-  target: Target,
-  zap: Zap,
   clock: Clock,
-  crosshair: Crosshair,
-  alert: AlertTriangle,
   library: Library,
+  swords: Swords,
+  book: BookOpen,
   sparkles: Sparkles,
   calendar: CalendarDays,
 };
@@ -77,12 +73,29 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function SidebarFooter({ email, name }: { email: string; name: string | null }) {
+function SidebarFooter({
+  email,
+  name,
+  plus,
+}: {
+  email: string;
+  name: string | null;
+  plus: boolean;
+}) {
   const pathname = usePathname();
   const settingsActive = pathname.startsWith("/settings");
 
   return (
     <div className="border-t px-3 py-3">
+      {plus ? null : (
+        <Link
+          href="/pricing"
+          className="mb-2 flex items-center gap-2.5 rounded-[var(--radius-control)] bg-accent-soft px-2 py-2 text-sm font-medium text-accent transition-colors hover:opacity-90"
+        >
+          <Crown className="h-4 w-4 shrink-0" />
+          Upgrade to Plus
+        </Link>
+      )}
       <Link
         href="/settings"
         className={cn(
@@ -121,7 +134,15 @@ function SidebarFooter({ email, name }: { email: string; name: string | null }) 
   );
 }
 
-export function Sidebar({ email, name }: { email: string; name: string | null }) {
+export function Sidebar({
+  email,
+  name,
+  plus,
+}: {
+  email: string;
+  name: string | null;
+  plus: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -136,12 +157,7 @@ export function Sidebar({ email, name }: { email: string; name: string | null })
         >
           <Menu className="h-5 w-5" />
         </button>
-        <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded bg-accent text-[11px] font-bold text-accent-contrast">
-            S
-          </div>
-          <span className="text-sm font-semibold tracking-tight">SAT OS</span>
-        </div>
+        <Logo href="/dashboard" />
       </header>
 
       {/* Mobile drawer */}
@@ -155,12 +171,7 @@ export function Sidebar({ email, name }: { email: string; name: string | null })
           />
           <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-bg-elevated shadow-[var(--shadow-popover)]">
             <div className="flex h-14 items-center justify-between border-b px-4">
-              <div className="flex items-center gap-2">
-                <div className="flex h-6 w-6 items-center justify-center rounded bg-accent text-[11px] font-bold text-accent-contrast">
-                  S
-                </div>
-                <span className="text-sm font-semibold tracking-tight">SAT OS</span>
-              </div>
+              <Logo href="/dashboard" />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -171,7 +182,7 @@ export function Sidebar({ email, name }: { email: string; name: string | null })
               </button>
             </div>
             <NavLinks onNavigate={() => setOpen(false)} />
-            <SidebarFooter email={email} name={name} />
+            <SidebarFooter email={email} name={name} plus={plus} />
           </div>
         </div>
       ) : null}
@@ -179,13 +190,10 @@ export function Sidebar({ email, name }: { email: string; name: string | null })
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r bg-bg-elevated lg:flex">
         <div className="flex h-14 items-center gap-2.5 border-b px-5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-xs font-bold text-accent-contrast">
-            S
-          </div>
-          <span className="text-sm font-semibold tracking-tight">SAT OS</span>
+          <Logo href="/dashboard" />
         </div>
         <NavLinks />
-        <SidebarFooter email={email} name={name} />
+        <SidebarFooter email={email} name={name} plus={plus} />
       </aside>
     </>
   );

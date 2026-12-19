@@ -6,14 +6,23 @@ import { Button, Input, Label } from "@/components/ui";
 
 const INITIAL: AuthState = {};
 
-export function SignupForm() {
+export function SignupForm({ next }: { next: string }) {
   const [state, action, pending] = useActionState(signupAction, INITIAL);
 
   return (
     <form action={action} className="space-y-4">
+      <input type="hidden" name="next" value={next} />
       <div className="space-y-1.5">
-        <Label htmlFor="name">Name (optional)</Label>
-        <Input id="name" name="name" autoComplete="name" placeholder="Your name" />
+        <Label htmlFor="name">Display name</Label>
+        <Input
+          id="name"
+          name="name"
+          autoComplete="nickname"
+          required
+          minLength={2}
+          maxLength={24}
+          placeholder="Shown on the Blitz leaderboard"
+        />
       </div>
 
       <div className="space-y-1.5">

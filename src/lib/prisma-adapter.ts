@@ -22,7 +22,7 @@ export function providerForUrl(url: string): DbProvider {
   if (url.startsWith("file:")) return "sqlite";
   throw new Error(
     `DATABASE_URL has an unsupported scheme: ${url.split(":")[0]}:. ` +
-      "SAT OS supports file: (SQLite) and postgresql:.",
+      "This app supports file: (SQLite) and postgresql:.",
   );
 }
 
