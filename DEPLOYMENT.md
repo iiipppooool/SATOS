@@ -123,15 +123,56 @@ person signs in.
 
 ## Growing the question bank
 
-Numbered practice tests are derived from the bank: one full test needs 54
-Reading and Writing and 44 Math questions, and the number of tests listed is
-however many the bank can fill. With the 291 built-in questions that is 2.
-Adding questions adds tests automatically.
+The number of numbered practice tests is set by the **scarcest domain**: a
+test needs 14 Information and Ideas, 15 Craft and Structure, 11 Expression of
+Ideas and 14 Conventions questions, plus 15/15/7/7 across the Math domains.
+Plenty of one domain does not make more tests while another is short.
 
-Admins can add questions at **Settings → Import questions** (`/admin/import`)
-as JSON; the page includes a template and a dry-run mode. The importer only
-accepts questions you wrote or own the rights to sell. Official College Board
-material and other companies' questions cannot be used in a paid product.
+Three sources feed the bank, each with its own checks:
+
+1. **Generated Math (4,400 items).** Parameterised generators in
+   `src/lib/generators/`, built at seed time. Every item is re-solved
+   independently (each option substituted back into the problem; exactly one
+   may pass) and gated on schema, grid-in rules, unique options and
+   duplicates. Run `npx tsx scripts/generate-bank.ts --sample` for the gate
+   report and a review sample in `scripts/out/review-sample.csv`.
+2. **Rule-based R&W (about 410 items).** Conventions and Transitions built
+   from an original sentence corpus (`src/lib/generators/rw-corpus.ts`) and
+   checked by grammar rules independent of the builder.
+3. **LLM-drafted R&W, blind-audited.** Passage questions (and more
+   Conventions and Transitions) come from `scripts/llm-generate-rw.ts`:
+
+   ```bash
+   npx tsx scripts/llm-generate-rw.ts plan
+   ```
+
+   ```bash
+   npx tsx scripts/llm-generate-rw.ts submit --per-skill 10
+   ```
+
+   ```bash
+   npx tsx scripts/llm-generate-rw.ts audit
+   ```
+
+   ```bash
+   npx tsx scripts/llm-generate-rw.ts finish
+   ```
+
+   `plan` prints what each skill still needs and an estimated cost (it calls
+   no API). Drafts are written by one model under strict originality and
+   ambiguity rules, gated locally, then answered blind by a different model;
+   any disagreement, any second defensible option or any reported problem
+   rejects the item. `finish` writes an import file and the measured cost per
+   accepted question. **Run a small wave first**, read the file, then import
+   it at `/admin/import` and scale up. Uses the Batch API (half price); it
+   needs `ant auth login` or `ANTHROPIC_API_KEY`, and it spends money.
+
+After any import, students can report a question; three reports quarantine it
+until an admin reviews it at `/admin/reports`.
+
+The importer only accepts questions you wrote or own the rights to sell.
+Official College Board material (Bluebook, the educator question bank) and
+other companies' questions cannot be used in a paid product.
 
 ---
 

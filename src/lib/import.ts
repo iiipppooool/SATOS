@@ -1,4 +1,5 @@
 import "server-only";
+import { contentHash } from "./generators/core";
 import type { z } from "zod";
 import { prisma } from "./db";
 import { ALL_SKILLS } from "./domain/taxonomy";
@@ -137,7 +138,33 @@ export async function importQuestions(
   const skillSection = new Map(ALL_SKILLS.map((s) => [s.id, s.section]));
   let imported = 0;
 
-  for (const row of valid) {
+  // Skip rows whose content already exists in the bank, so re-running an
+  // import (or importing overlapping batches) never pads it with duplicates.
+  const hashes = valid.map((row) =>
+    contentHash({
+      stem: row.stem,
+      stimulus: row.stimulus,
+      choices: row.choices?.map((c) => ({ text: c.text, correct: c.isCorrect, rationale: "" })),
+      answers: row.acceptedAnswers,
+    }),
+  );
+  const existingHashes = new Set(
+    (
+      await prisma.question.findMany({
+        where: { contentHash: { in: hashes } },
+        select: { contentHash: true },
+      })
+    ).map((q) => q.contentHash),
+  );
+  let skippedDuplicates = 0;
+
+  for (const [index, row] of valid.entries()) {
+    const hash = hashes[index]!;
+    if (existingHashes.has(hash)) {
+      skippedDuplicates += 1;
+      continue;
+    }
+    existingHashes.add(hash);
     const created = await prisma.question.create({
       data: {
         skillId: row.skillId,
@@ -166,6 +193,10 @@ export async function importQuestions(
         testAdministration: row.testAdministration ?? null,
         authorId: options.userId,
         importBatchId: batch.id,
+        generatorId: row.generatorId ?? null,
+        generatorVersion: row.generatorVersion ?? null,
+        qaStatus: row.qaStatus ?? "human_written",
+        contentHash: hash,
       },
     });
 
@@ -188,7 +219,10 @@ export async function importQuestions(
 
   await prisma.importBatch.update({
     where: { id: batch.id },
-    data: { rowsImported: imported },
+    data: {
+      rowsImported: imported,
+      notes: skippedDuplicates > 0 ? `${skippedDuplicates} duplicate row(s) skipped.` : (options.notes ?? null),
+    },
   });
 
   return {

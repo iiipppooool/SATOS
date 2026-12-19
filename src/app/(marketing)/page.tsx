@@ -129,7 +129,10 @@ function SampleQuestion() {
 function Stats({ catalog }: { catalog: Catalog }) {
   const items = [
     { value: catalog.questions.toLocaleString("en-US"), label: "original questions" },
-    { value: String(catalog.practiceTests), label: "full-length practice tests" },
+    {
+      value: String(catalog.practiceTests),
+      label: catalog.practiceTests === 1 ? "full-length practice test" : "full-length practice tests",
+    },
     { value: String(catalog.vocabularyWords), label: "vocabulary words" },
   ];
   return (

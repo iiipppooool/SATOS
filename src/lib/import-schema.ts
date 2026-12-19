@@ -48,6 +48,11 @@ export const ImportRowSchema = z
     expectedSeconds: z.coerce.number().int().min(10).max(600).default(75),
 
     sourceRef: z.string().trim().optional(),
+
+    // Provenance from a generation pipeline (scripts/llm-generate-rw.ts).
+    generatorId: z.string().trim().max(80).optional(),
+    generatorVersion: z.string().trim().max(40).optional(),
+    qaStatus: z.enum(["human_written", "llm_audited", "human_reviewed"]).optional(),
     sourceUrl: z.string().trim().optional(),
     testAdministration: z.string().trim().optional(),
   })

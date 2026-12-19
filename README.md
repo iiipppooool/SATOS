@@ -23,12 +23,14 @@ Public pages: `/`, `/practice-tests`, `/question-bank`, `/score-calculator`,
 
 ## Honest numbers
 
-Every count the site shows is read from the database, never typed in. A full
-test needs 54 Reading and Writing and 44 Math questions, so the number of
-practice tests is however many the bank can fill. With the 291 built-in
-questions that is 2, and it rises automatically as admins import more at
-`/admin/import`. The importer only accepts questions you wrote or own the rights
-to sell.
+Every count the site shows is read from the database, never typed in. The
+bank holds 291 hand-written questions plus about 4,800 generated ones: 4,400
+Math items, each independently re-solved before it is kept, and about 410
+rule-checked grammar and transition items. The number of practice tests is
+whatever the **scarcest** domain can fill with the real test's domain mix,
+which today is limited by passage-based Reading and Writing questions.
+`scripts/llm-generate-rw.ts` drafts and blind-audits those in waves; see
+DEPLOYMENT.md, "Growing the question bank".
 
 Scores are estimates, labelled as such. Real SAT scores use per-form
 conversion tables the College Board does not publish.
