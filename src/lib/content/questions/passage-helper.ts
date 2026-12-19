@@ -16,7 +16,8 @@ type Skill =
   | "words-in-context"
   | "text-structure-and-purpose"
   | "cross-text-connections"
-  | "rhetorical-synthesis";
+  | "rhetorical-synthesis"
+  | "transitions";
 
 const DEFAULTS: Record<Skill, Omit<SeedQuestion, "id" | "skillId" | "stem" | "difficulty" | "explanation" | "choices" | "format" | "stimulus" | "stimulusTitle">> & Record<Skill, { stem: string }> = {
   "central-ideas-and-details": {
@@ -81,6 +82,15 @@ const DEFAULTS: Record<Skill, Omit<SeedQuestion, "id" | "skillId" | "stem" | "di
     fastestMethod: "Summarize each text's position in a few words, then decide agree, disagree or qualify.",
     commonTraps: ["Choosing a response to a point Text 1 never made", "Missing that Text 2 only partly disagrees"],
     expectedSeconds: 90,
+  },
+  transitions: {
+    stem: "Which choice completes the text with the most logical transition?",
+    patternName: "Logical transition",
+    concept: "Name the relationship between the two sentences first, then choose the word that signals it.",
+    recognitionCues: ["The blank begins a sentence", "Options are transition words or phrases"],
+    fastestMethod: "Read the sentences around the blank without the transition and say the relationship in your own words.",
+    commonTraps: ["A transition that sounds formal but signals the wrong relationship", "Choosing a contrast word when the idea continues"],
+    expectedSeconds: 45,
   },
   "rhetorical-synthesis": {
     stem: "Which choice most effectively uses relevant information from the notes to accomplish this goal?",
