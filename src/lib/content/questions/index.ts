@@ -14,6 +14,8 @@ import { RW_READING_QUESTIONS_2 } from "./rw-reading-2";
 import { RW_WRITING_QUESTIONS } from "./rw-writing";
 import { RW_WRITING_QUESTIONS_2 } from "./rw-writing-2";
 import { RW_WRITING_QUESTIONS_3 } from "./rw-writing-3";
+import { RW_SESSION_II_1 } from "./rw-session-ii-1";
+import { RW_SESSION_CS_1 } from "./rw-session-cs-1";
 
 export const ALL_SEED_QUESTIONS: SeedQuestion[] = [
   ...ALGEBRA_QUESTIONS,
@@ -31,6 +33,8 @@ export const ALL_SEED_QUESTIONS: SeedQuestion[] = [
   ...RW_WRITING_QUESTIONS,
   ...RW_WRITING_QUESTIONS_2,
   ...RW_WRITING_QUESTIONS_3,
+  ...RW_SESSION_II_1,
+  ...RW_SESSION_CS_1,
 ];
 
 /**

@@ -84,16 +84,26 @@ async function seedQuestion(question: SeedQuestion) {
     // Every seeded item is authored for this platform. Nothing here is, or is
     // presented as, a College Board question.
     source: "original_authored",
-    sourceRef: "Original practice bank",
+    sourceRef: question.provenance ? `Drafted by ${question.provenance.generatorId}` : "Original practice bank",
+    generatorId: question.provenance?.generatorId ?? null,
+    qaStatus: question.provenance?.qaStatus ?? "human_written",
     licenceNote: "Original questions written for this product.",
     verified: true,
     restrictedText: false,
     active: true,
   };
 
+  // A question quarantined by student reports stays out until an admin
+  // restores it; reseeding must not quietly put it back in circulation.
+  const current = await prisma.question.findUnique({
+    where: { id: question.id },
+    select: { qaStatus: true },
+  });
+  const quarantined = current?.qaStatus === "quarantined";
+
   await prisma.question.upsert({
     where: { id: question.id },
-    update: data,
+    update: quarantined ? { ...data, active: false, qaStatus: "quarantined" } : data,
     create: { id: question.id, ...data },
   });
 
@@ -233,7 +243,9 @@ async function seedGenerated() {
   }
 
   const existing = await prisma.question.findMany({
-    where: { generatorId: { not: null } },
+    // Only items this function owns: seed-file and imported items can carry a
+    // generatorId too, and must never be retired here.
+    where: { id: { startsWith: "gen-" } },
     select: { id: true, contentHash: true, qaStatus: true, active: true },
   });
   const byId = new Map(existing.map((e) => [e.id, e]));

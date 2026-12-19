@@ -51,6 +51,18 @@ export const SeedQuestionSchema = z
     commonTraps: z.array(z.string()).min(1),
     relatedConcepts: z.array(z.string()).optional(),
     expectedSeconds: z.number().int().positive(),
+
+    /**
+     * Who produced the item, when not a human author. "llm_drafted" marks
+     * items written by an AI model and self-reviewed but not yet checked by
+     * an independent model or a person, so they can be found and audited.
+     */
+    provenance: z
+      .object({
+        generatorId: z.string().min(1),
+        qaStatus: z.enum(["human_written", "llm_drafted", "llm_audited", "human_reviewed"]),
+      })
+      .optional(),
   })
   .superRefine((q, ctx) => {
     if (q.format === "mcq") {
