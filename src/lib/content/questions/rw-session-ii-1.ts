@@ -517,7 +517,7 @@ export const RW_SESSION_II_1 = [
       ["partial_solution", "True, but it does not show that biking doubled."],
       ["true_but_irrelevant", "Accurate, but unrelated to biking."],
     ],
-    why: "The claim is that biking doubled; 9% to 18% is exactly a doubling.",
+    why: "The claim is that the share of students biking doubled. The bike row goes from 9% in Year 1 to 18% in Year 3, which is exactly a doubling.",
   }),
   passage({
     id: "ss-ii-030", skill: "command-of-evidence-quantitative", d: 4,

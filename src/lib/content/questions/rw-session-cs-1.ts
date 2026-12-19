@@ -121,7 +121,7 @@ export const RW_SESSION_CS_1 = [
       ["true_but_irrelevant", "Measuring is not what clearing and fixing describe."],
       ["true_but_irrelevant", "The volunteers acted on the damage, not wrote about it."],
     ],
-    why: "Clearing branches and fixing fences is repairing the damage.",
+    why: "The volunteers cleared fallen branches and fixed broken fences, which is work that repairs the damage the storm caused.",
   }),
   passage({
     id: "ss-cs-011", skill: "words-in-context", d: 4,
@@ -133,7 +133,7 @@ export const RW_SESSION_CS_1 = [
       ["wrong_relationship", "Later research cannot anticipate an earlier claim."],
       ["true_but_irrelevant", "Nothing suggests the claim was made simpler."],
     ],
-    why: "Independent teams confirming the result means the claim was corroborated.",
+    why: "Three independent teams using different methods reached the same result, which confirms the claim: it was corroborated.",
   }),
   passage({
     id: "ss-cs-012", skill: "words-in-context", d: 3,
@@ -145,7 +145,7 @@ export const RW_SESSION_CS_1 = [
       ["true_but_irrelevant", "A pause does not explain the change in size."],
       ["true_but_irrelevant", "\"Returned\" does not describe growth from small to global."],
     ],
-    why: "From a small gathering to an international event over twenty years: it grew.",
+    why: "The festival went from a small gathering of local musicians to an event drawing visitors worldwide over two decades, so it grew.",
   }),
 
   // -------------------------------------------- text structure and purpose
@@ -337,7 +337,7 @@ export const RW_SESSION_CS_1 = [
       ["too_narrow", "Floating is mentioned, but its causes are not explained."],
       ["true_but_irrelevant", "River otters are not mentioned."],
     ],
-    why: "The text describes how otters use and even keep stones to crack shells.",
+    why: "Every sentence builds the same picture: how sea otters use a stone on their chest to crack shellfish, and even keep a favorite one.",
   }),
   passage({
     id: "ss-cs-024", skill: "text-structure-and-purpose", d: 4,
