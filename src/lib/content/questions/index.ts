@@ -28,6 +28,7 @@ import { RW_SESSION_MIX_5 } from "./rw-session-mix-5";
 import { RW_SESSION_MIX_6 } from "./rw-session-mix-6";
 import { RW_SESSION_MIX_7 } from "./rw-session-mix-7";
 import { RW_SESSION_MIX_8 } from "./rw-session-mix-8";
+import { RW_SESSION_MIX_9 } from "./rw-session-mix-9";
 
 export const ALL_SEED_QUESTIONS: SeedQuestion[] = [
   ...ALGEBRA_QUESTIONS,
@@ -59,6 +60,7 @@ export const ALL_SEED_QUESTIONS: SeedQuestion[] = [
   ...RW_SESSION_MIX_6,
   ...RW_SESSION_MIX_7,
   ...RW_SESSION_MIX_8,
+  ...RW_SESSION_MIX_9,
 ];
 
 /**
